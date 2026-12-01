@@ -197,6 +197,7 @@
   <!-- ============ بلس ============ -->
   <section id="screen-premium" class="screen">
     <div class="screen-head">
+      <button id="btn-premium-back" class="back-link" type="button">‹ رجوع</button>
       <h2>💎 لقاء بلس</h2>
       <p class="screen-sub">بلا حدود، بلا انتظار، بأولوية</p>
     </div>
@@ -222,15 +223,25 @@
     </div>
 
     <div class="tiers">
+      <div class="tier" data-tier="weekly">
+        <div class="tier-top"><span class="tier-name">7 أيام</span><span class="tier-price" id="price-weekly">75 ⭐</span></div>
+        <p class="tier-desc">أسبوع واحد من لقاء بلس — للتجربة</p>
+        <button class="btn-primary tier-buy" type="button">اشترك الآن</button>
+      </div>
       <div class="tier" data-tier="monthly">
-        <div class="tier-top"><span class="tier-name">شهري</span><span class="tier-price" id="price-monthly">150 ⭐</span></div>
+        <div class="tier-top"><span class="tier-name">شهري</span><span class="tier-price" id="price-monthly">189 ⭐</span></div>
         <p class="tier-desc">شهر كامل من لقاء بلس</p>
         <button class="btn-primary tier-buy" type="button">اشترك الآن</button>
       </div>
-      <div class="tier tier-best" data-tier="quarterly">
-        <span class="tier-badge">الأكثر توفيراً ✨</span>
-        <div class="tier-top"><span class="tier-name">3 شهور</span><span class="tier-price" id="price-quarterly">350 ⭐</span></div>
+      <div class="tier" data-tier="quarterly">
+        <div class="tier-top"><span class="tier-name">3 شهور</span><span class="tier-price" id="price-quarterly">499 ⭐</span></div>
         <p class="tier-desc">3 شهور — وفّر مقارنة بالشهري</p>
+        <button class="btn-primary tier-buy" type="button">اشترك الآن</button>
+      </div>
+      <div class="tier tier-best" data-tier="6months">
+        <span class="tier-badge">الأكثر توفيراً ✨</span>
+        <div class="tier-top"><span class="tier-name">6 شهور</span><span class="tier-price" id="price-6months">909 ⭐</span></div>
+        <p class="tier-desc">6 شهور — وفّر 20% مقارنة بالشهري</p>
         <button class="btn-primary tier-buy" type="button">اشترك الآن</button>
       </div>
     </div>
@@ -258,15 +269,14 @@
     <div class="stats-row">
       <div class="stat"><b id="invite-count">—</b><span>أصدقاء دعوتهم</span></div>
       <div class="stat"><b id="invite-days">—</b><span>أيام بلس ربحتها</span></div>
-      <div class="stat"><b>10</b><span>سقف المكافآت / شهر</span></div>
+      <div class="stat"><b>5</b><span>سقف المكافآت / شهر</span></div>
     </div>
 
     <div class="how-box">
       <h3>كيف بتشتغل المكافآت؟</h3>
       <ul>
-        <li>🎁 <b>يوم بلس</b> لك لما صديقك يسجّل من رابطك</li>
-        <li>🎁🎁🎁 <b>+3 أيام</b> لما يكمل بروفايله ويعمل أول محادثة</li>
-        <li>🎁 <b>يوم هدية</b> للصديق الجديد كمان — الطرفان بيربحوا</li>
+        <li>🎁 <b>7 أيام بلس</b> لك لما صديقك يكمل بروفايله ويعمل أول محادثة</li>
+        <li>🎁 <b>3 أيام هدية</b> للصديق الجديد عند التسجيل — الطرفان بيربحوا</li>
         <li>🛡️ مكافأة وحدة لكل حساب حقيقي — ما في إحالة للنفس</li>
       </ul>
     </div>

@@ -9,10 +9,12 @@ var BOT_USERNAME = 'LiqaChatBot';
 var BOT_URL = 'https://t.me/' + BOT_USERNAME;
 
 var TIERS = {
-  monthly:   { stars: '150 ⭐', usdt: '3 USDT',     syriatel: '15,000 ل.س' },
-  quarterly: { stars: '350 ⭐', usdt: '8 USDT',     syriatel: '40,000 ل.س' }
+  weekly:    { stars: '75 ⭐',  usdt: '1 USDT',   syriatel: '200 ل.س جديدة (≈ $1)' },
+  monthly:   { stars: '189 ⭐', usdt: '3 USDT',   syriatel: '500 ل.س جديدة (≈ $3)' },
+  quarterly: { stars: '499 ⭐', usdt: '8 USDT',   syriatel: '1,300 ل.س جديدة (≈ $8)' },
+  '6months': { stars: '909 ⭐', usdt: '14 USDT',  syriatel: '2,400 ل.س جديدة (≈ $14)' }
 };
-var TIER_LABELS = { monthly: 'شهري', quarterly: '3 شهور' };
+var TIER_LABELS = { weekly: '7 أيام', monthly: 'شهري', quarterly: '3 شهور', '6months': '6 شهور' };
 
 var DICE_FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 
@@ -307,6 +309,7 @@ function switchScreen(name) {
   document.querySelectorAll('.nav-btn').forEach(function (b) {
     b.classList.toggle('active', b.getAttribute('data-screen') === name);
   });
+  if (currentGamePanel) showGamePanel(null); // أي انتقال لشاشة علوية يغلق لوحة اللعبة ويخفي زر الرجوع
   haptic('light');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -453,11 +456,29 @@ function attachSwipe(card, c) {
 }
 
 /* ================= الألعاب ================= */
+/* لوحة اللعبة المفتوحة حالياً (null = مركز الألعاب). */
+var currentGamePanel = null;
+
+/* منطق ظهور زر الرجوع الأصلي — قابل للاختبار: يظهر فقط داخل لوحة لعبة. */
+function backButtonVisible(gamePanel) {
+  return !!gamePanel;
+}
+
+function syncBackButton() {
+  try {
+    if (!tg || !tg.BackButton) return;
+    if (backButtonVisible(currentGamePanel)) tg.BackButton.show();
+    else tg.BackButton.hide();
+  } catch (e) { /* تجاهل */ }
+}
+
 function showGamePanel(name) {
+  currentGamePanel = name || null;
   $('games-hub').classList.add('hidden');
   ['tod', 'daily', 'dice'].forEach(function (g) { $('game-' + g).classList.add('hidden'); });
   if (name) $('game-' + name).classList.remove('hidden');
   else $('games-hub').classList.remove('hidden');
+  syncBackButton();
 }
 
 function drawTodCard() {
@@ -582,8 +603,33 @@ function renderPremium() {
 }
 
 function updateTierPrices() {
+  $('price-weekly').textContent = tierPrice('weekly', state.payMethod);
   $('price-monthly').textContent = tierPrice('monthly', state.payMethod);
   $('price-quarterly').textContent = tierPrice('quarterly', state.payMethod);
+  $('price-6months').textContent = tierPrice('6months', state.payMethod);
+}
+
+/* نص تعليمات الدفع عند فتح التطبيق من زر القائمة (بلا sendData فعال). */
+function buyFallbackText() {
+  return 'لإتمام الاشتراك افتح التطبيق من داخل البوت: اكتب /discover بالدردشة مع @' + BOT_USERNAME + ' واضغط زر التطبيق، وبعدين اضغط «اشترك الآن» — ورح يكمل الدفع معك بالدردشة.';
+}
+
+function buyPremium(tier) {
+  if (!canSendData()) {
+    showModal('الدفع من داخل البوت 💎', buyFallbackText(), '');
+    return;
+  }
+  var sent = sendToBot({ action: 'buy_premium', tier: tier, method: state.payMethod },
+    'اشتراك لقاء بلس',
+    'رح يبعت طلب اشتراك (' + TIER_LABELS[tier] + ' — ' + tierPrice(tier, state.payMethod) + ') للبوت، وبيكمل معك الدفع بالدردشة.');
+  // sendData الناجح بيغلق التطبيق فوراً؛ لو لسه مفتوح بعد ثانية يعني
+  // الإرسال ما تم (فتح من زر القائمة — sendData موجودة كدالة لكنها لا تعمل
+  // إلا من زر inline) — نعرض تعليمات /discover بدل الصمت.
+  if (sent) {
+    setTimeout(function () {
+      showModal('الدفع من داخل البوت 💎', buyFallbackText(), '');
+    }, 1000);
+  }
 }
 
 /* ================= دعوة ================= */
@@ -638,15 +684,17 @@ function init() {
   $('btn-more-search').addEventListener('click', function () {
     sendToBot({ action: 'start_search' }, 'ابحث عن المزيد', 'رح يبعت للبوت طلب مطابقة جديدة.');
   });
-  renderDeck();
 
-  // الألعاب
+  // تنقل الألعاب أولاً — قبل renderDeck، حتى لو فشل عرض الرزم يبقى التنقل شغالاً
   document.querySelectorAll('.game-tile').forEach(function (t) {
     t.addEventListener('click', function () { showGamePanel(t.getAttribute('data-game')); haptic('light'); });
   });
   document.querySelectorAll('[data-back]').forEach(function (b) {
     b.addEventListener('click', function () { showGamePanel(null); });
   });
+  try { renderDeck(); } catch (e) { /* لو فشل عرض الرزم، باقي التطبيق يبقى شغالاً */ }
+
+  // الألعاب
   document.querySelectorAll('.mode-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
@@ -662,7 +710,7 @@ function init() {
     var text = '🃏 ' + label + ' من لقاء: ' + state.todCurrent.text + ' — العبها معي على @' + BOT_USERNAME;
     copyText(text, 'تم نسخ البطاقة — الصقها وشاركها 📋');
   });
-  initDaily();
+  try { initDaily(); } catch (e) { /* لو فشل تحدي اليوم، باقي الألعاب تبقى شغالة */ }
   $('btn-daily-share').addEventListener('click', function () {
     var text = '🌟 تحدي التوافق اليومي من لقاء: طاقة توافقي اليوم ' + $('daily-score-num').textContent + '% — جرّبها أنت كمان على @' + BOT_USERNAME;
     var url = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_URL) + '&text=' + encodeURIComponent(text);
@@ -698,6 +746,7 @@ function init() {
 
   // برايميوم
   renderPremium();
+  $('btn-premium-back').addEventListener('click', function () { switchScreen('discover'); haptic('light'); });
   document.querySelectorAll('.method-btn').forEach(function (b) {
     b.addEventListener('click', function () {
       document.querySelectorAll('.method-btn').forEach(function (x) { x.classList.remove('active'); });
@@ -710,9 +759,7 @@ function init() {
   document.querySelectorAll('.tier-buy').forEach(function (b) {
     b.addEventListener('click', function () {
       var tier = b.closest('.tier').getAttribute('data-tier');
-      sendToBot({ action: 'buy_premium', tier: tier, method: state.payMethod },
-        'اشتراك لقاء بلس',
-        'رح يبعت طلب اشتراك (' + TIER_LABELS[tier] + ' — ' + tierPrice(tier, state.payMethod) + ') للبوت، وبيكمل معك الدفع بالدردشة.');
+      buyPremium(tier);
     });
   });
 
@@ -735,10 +782,16 @@ function init() {
     copyText($('modal-payload').textContent, 'تم النسخ ✓');
   });
 
-  // تيليجرام
+  // تيليجرام: زر الرجوع الأصلي — يظهر فقط داخل لوحة لعبة
   try {
     if (tg) { tg.ready(); tg.expand(); }
+    if (tg && tg.BackButton && tg.BackButton.onClick) {
+      tg.BackButton.onClick(function () {
+        if (currentGamePanel) { showGamePanel(null); haptic('light'); }
+      });
+    }
   } catch (e) { /* تجاهل */ }
+  syncBackButton();
   applyTheme();
 }
 
@@ -759,6 +812,8 @@ if (typeof module !== 'undefined' && module.exports) {
     buildInviteLink: buildInviteLink,
     premiumStatus: premiumStatus,
     tierPrice: tierPrice,
+    backButtonVisible: backButtonVisible,
+    buyFallbackText: buyFallbackText,
     formatDateAr: formatDateAr,
     normInterests: normInterests,
     decodeParamJSON: decodeParamJSON,
