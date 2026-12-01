@@ -646,6 +646,15 @@ function renderInvite() {
 }
 
 /* ================= تهيئة ================= */
+/* يشغّل دالة بعد أول رسم (إطار + مهلة صفر) — لتهيئة الشاشات غير
+   الأولى (الألعاب، البروفايل، بلس، الدعوة) بعد ما يشوف المستخدم
+   شاشة «اكتشف» فوراً. */
+function afterFirstPaint(fn) {
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(function () { setTimeout(fn, 0); });
+  } else setTimeout(fn, 0);
+}
+
 function applyTheme() {
   try {
     if (!tg) return;
@@ -694,6 +703,14 @@ function init() {
   });
   try { renderDeck(); } catch (e) { /* لو فشل عرض الرزم، باقي التطبيق يبقى شغالاً */ }
 
+  // الشاشات غير الأولى تُهيَّأ بعد أول رسم (انظر afterFirstPaint)
+  afterFirstPaint(function () {
+    try { initDaily(); } catch (e) { /* لو فشل تحدي اليوم، باقي الألعاب تبقى شغالة */ }
+    renderProfile();
+    renderPremium();
+    renderInvite();
+  });
+
   // الألعاب
   document.querySelectorAll('.mode-btn').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -710,7 +727,6 @@ function init() {
     var text = '🃏 ' + label + ' من لقاء: ' + state.todCurrent.text + ' — العبها معي على @' + BOT_USERNAME;
     copyText(text, 'تم نسخ البطاقة — الصقها وشاركها 📋');
   });
-  try { initDaily(); } catch (e) { /* لو فشل تحدي اليوم، باقي الألعاب تبقى شغالة */ }
   $('btn-daily-share').addEventListener('click', function () {
     var text = '🌟 تحدي التوافق اليومي من لقاء: طاقة توافقي اليوم ' + $('daily-score-num').textContent + '% — جرّبها أنت كمان على @' + BOT_USERNAME;
     var url = 'https://t.me/share/url?url=' + encodeURIComponent(BOT_URL) + '&text=' + encodeURIComponent(text);
@@ -726,8 +742,7 @@ function init() {
       'نتيجة النرد', 'رح يبعت نتيجتك (' + state.diceValue + ') للبوت — وبيتحدى شريكك يرمي أعلى منك.');
   });
 
-  // بروفايلي
-  renderProfile();
+  // بروفايلي (العرض يُهيَّأ بعد أول رسم — انظر أعلاه)
   $('profile-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var nickname = $('f-nickname').value.trim();
@@ -744,8 +759,7 @@ function init() {
     }, 'حفظ البروفايل', 'رح يبعت تعديلاتك للبوت وبيطبقها على بروفايلك.');
   });
 
-  // برايميوم
-  renderPremium();
+  // برايميوم (العرض يُهيَّأ بعد أول رسم — انظر أعلاه)
   $('btn-premium-back').addEventListener('click', function () { switchScreen('discover'); haptic('light'); });
   document.querySelectorAll('.method-btn').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -763,8 +777,7 @@ function init() {
     });
   });
 
-  // دعوة
-  renderInvite();
+  // دعوة (العرض يُهيَّأ بعد أول رسم — انظر أعلاه)
   $('btn-invite-copy').addEventListener('click', function () {
     copyText($('invite-link').textContent, 'تم نسخ رابط دعوتك 🎁');
   });

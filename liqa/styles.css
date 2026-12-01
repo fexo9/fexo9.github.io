@@ -26,7 +26,7 @@
 html { -webkit-text-size-adjust: 100%; }
 
 body {
-  font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
   background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 55%, #12081c 100%);
   color: var(--ink);
   min-height: 100vh;
@@ -112,6 +112,24 @@ main { padding: 6px 16px 0; max-width: 520px; margin: 0 auto; }
 .btn-ghost:active { transform: scale(.97); }
 .row-btns { display: flex; gap: 10px; margin-top: 14px; }
 .row-btns > * { flex: 1; }
+
+/* ---------- loading skeleton (يرسم قبل أي JS — يمحوه renderDeck) ---------- */
+.deck-skeleton { position: absolute; inset: 0; }
+.sk-card {
+  height: 100%; border-radius: 28px;
+  background: linear-gradient(165deg, rgba(64, 26, 84, .92), rgba(38, 14, 56, .96));
+  border: 1px solid var(--border);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  padding: 24px;
+}
+.sk-card > * { animation: skPulse 1.4s ease-in-out infinite; }
+.sk-avatar { width: 104px; height: 104px; border-radius: 50%; background: rgba(255, 255, 255, .12); }
+.sk-line { height: 16px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+.sk-name { width: 55%; }
+.sk-meta { width: 40%; }
+.sk-chips { display: flex; gap: 8px; }
+.sk-chips span { width: 64px; height: 26px; border-radius: 999px; background: rgba(255, 255, 255, .1); }
+@keyframes skPulse { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 
 /* ---------- discover / deck ---------- */
 .deck { position: relative; height: 430px; margin: 4px 2px 0; }
