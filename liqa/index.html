@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#150a20">
+<title>لقاء 💫 — تعارف ودردشة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <span class="orb orb-rose"></span>
+  <span class="orb orb-gold"></span>
+  <span class="orb orb-plum"></span>
+  <span class="float-heart" style="--x:8%;--d:0s;--s:1">💜</span>
+  <span class="float-heart" style="--x:82%;--d:2s;--s:.8">💗</span>
+  <span class="float-heart" style="--x:60%;--d:4s;--s:.6">✨</span>
+  <span class="float-heart" style="--x:25%;--d:6s;--s:.7">💫</span>
+  <span class="float-heart" style="--x:92%;--d:8s;--s:.55">💜</span>
+</div>
+
+<header class="app-header">
+  <div class="logo">
+    <span class="logo-mark">💫</span>
+    <div class="logo-text">
+      <h1>لقاء</h1>
+      <p>حيث تبدأ الحكايات</p>
+    </div>
+  </div>
+  <span id="header-premium-badge" class="premium-badge hidden">💎 بلس</span>
+</header>
+
+<main>
+  <!-- ============ اكتشف ============ -->
+  <section id="screen-discover" class="screen active">
+    <div class="screen-head">
+      <h2>اكتشف</h2>
+      <p class="screen-sub">اسحب يمين للإعجاب ❤️ — يسار للتمرير ⏭ — واضغط على البطاقة لقلبها</p>
+    </div>
+
+    <div id="deck-wrap">
+      <div id="deck" class="deck"></div>
+      <div id="deck-counter" class="deck-counter hidden"></div>
+      <div class="deck-actions">
+        <button id="btn-pass" class="action-btn pass" type="button" aria-label="تمرير">⏭<span>تمرير</span></button>
+        <button id="btn-flip" class="action-btn flip" type="button" aria-label="التفاصيل">🔄<span>التفاصيل</span></button>
+        <button id="btn-like" class="action-btn like" type="button" aria-label="إعجاب">❤️<span>إعجاب</span></button>
+      </div>
+    </div>
+
+    <div id="discover-empty" class="empty-state hidden">
+      <div class="empty-art">💫</div>
+      <h3>لسه ما فيه بطاقات هون</h3>
+      <p>البطاقات بتظهر لما البوت يلاقي لك أشخاص مناسبين. اضغط الزر تحت وخلّي البوت يدور لك على شريك محادثة هلأ — والمطابقة بتصير بالدردشة.</p>
+      <button id="btn-start-search" class="btn-primary" type="button">🔍 ابحث عن شريك الآن</button>
+      <p class="empty-note">مافي بروفايلات وهمية — كل بطاقة هون لشخص حقيقي من البوت.</p>
+    </div>
+
+    <div id="deck-end" class="empty-state hidden">
+      <div class="empty-art">🎉</div>
+      <h3>خلصت البطاقات!</h3>
+      <p id="deck-end-summary">أعجبت بـ 0 من 0</p>
+      <button id="btn-send-likes" class="btn-primary" type="button">💌 أرسل إعجاباتي للبوت</button>
+      <button id="btn-more-search" class="btn-ghost" type="button">🔍 ابحث عن المزيد</button>
+    </div>
+  </section>
+
+  <!-- ============ ألعاب ============ -->
+  <section id="screen-games" class="screen">
+    <div class="screen-head">
+      <h2>ألعاب</h2>
+      <p class="screen-sub">العب، اضحك، وشارك النتيجة — كل الألعاب بتشتغل هون فوراً</p>
+    </div>
+
+    <div id="games-hub" class="games-hub">
+      <button class="game-tile" type="button" data-game="tod">
+        <span class="game-emoji">🃏</span>
+        <span class="game-name">صراحة أم جرأة</span>
+        <span class="game-desc">كروت بتكسر الجليد</span>
+      </button>
+      <button class="game-tile" type="button" data-game="daily">
+        <span class="game-emoji">🌟</span>
+        <span class="game-name">تحدي التوافق اليومي</span>
+        <span class="game-desc">سؤال كل يوم — شو بيقول عنك؟</span>
+      </button>
+      <button class="game-tile" type="button" data-game="dice">
+        <span class="game-emoji">🎲</span>
+        <span class="game-name">تحدي النرد</span>
+        <span class="game-desc">ارمِ النرد وتحدَّ شريكك</span>
+      </button>
+    </div>
+
+    <!-- صراحة أم جرأة -->
+    <div id="game-tod" class="game-panel hidden">
+      <button class="back-link" type="button" data-back>‹ كل الألعاب</button>
+      <h3>🃏 صراحة أم جرأة</h3>
+      <div class="mode-toggle" role="group" aria-label="نوع البطاقة">
+        <button type="button" data-mode="truth" class="mode-btn active">صراحة 💬</button>
+        <button type="button" data-mode="dare" class="mode-btn">جرأة 🔥</button>
+        <button type="button" data-mode="random" class="mode-btn">عشوائي 🎲</button>
+      </div>
+      <div id="tod-card" class="tod-card">
+        <div class="tod-label" id="tod-label">صراحة</div>
+        <p id="tod-text">اضغط «بطاقة جديدة» لتبدأ اللعب</p>
+      </div>
+      <div class="row-btns">
+        <button id="btn-tod-new" class="btn-primary" type="button">🃏 بطاقة جديدة</button>
+        <button id="btn-tod-share" class="btn-ghost" type="button">📤 مشاركة</button>
+      </div>
+      <p class="game-note">تلميح: العبها مع شريكك بالدردشة — كل واحد يسحب بطاقة ويجاوب.</p>
+    </div>
+
+    <!-- تحدي التوافق اليومي -->
+    <div id="game-daily" class="game-panel hidden">
+      <button class="back-link" type="button" data-back>‹ كل الألعاب</button>
+      <h3>🌟 تحدي التوافق اليومي</h3>
+      <p class="daily-date" id="daily-date"></p>
+      <div class="daily-q" id="daily-question"></div>
+      <div id="daily-options" class="daily-options"></div>
+      <div id="daily-result" class="daily-result hidden">
+        <div class="daily-score"><span id="daily-score-num">0</span><small>%</small></div>
+        <p id="daily-note"></p>
+        <p class="game-note">للتسلية فقط — التوافق الحقيقي بيبان من الحكي، مو من سؤال واحد 😉</p>
+        <div class="row-btns">
+          <button id="btn-daily-share" class="btn-ghost" type="button">📤 مشاركة النتيجة</button>
+          <button id="btn-daily-partner" class="btn-primary" type="button">💬 العبها مع شريكك</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- تحدي النرد -->
+    <div id="game-dice" class="game-panel hidden">
+      <button class="back-link" type="button" data-back>‹ كل الألعاب</button>
+      <h3>🎲 تحدي النرد</h3>
+      <p class="game-note">ارمِ النرد — أعلى رقم بيربح. ابعت النتيجة للبوت وتحدَّ شريكك يرمي أعلى منك!</p>
+      <div id="dice-face" class="dice-face">🎲</div>
+      <p id="dice-value" class="dice-value">ارمِ لتبدأ</p>
+      <div class="row-btns">
+        <button id="btn-dice-roll" class="btn-primary" type="button">🎲 ارمِ النرد</button>
+        <button id="btn-dice-send" class="btn-ghost" type="button" disabled>📤 أرسل النتيجة للبوت</button>
+      </div>
+      <p class="dice-best">🏆 أفضل رمية بهالجلسة: <b id="dice-best">—</b></p>
+    </div>
+  </section>
+
+  <!-- ============ بروفايلي ============ -->
+  <section id="screen-profile" class="screen">
+    <div class="screen-head">
+      <h2>بروفايلي</h2>
+      <p class="screen-sub">هاد اللي بيشوفه الناس عنك — خليه يعبر عنك</p>
+    </div>
+
+    <div id="profile-view" class="profile-card">
+      <div class="profile-avatar" id="profile-avatar">؟</div>
+      <h3 id="profile-name">—</h3>
+      <p id="profile-meta" class="profile-meta">—</p>
+      <div id="profile-interests" class="chips"></div>
+      <div id="profile-premium" class="profile-premium">الحساب مجاني — جرّب 💎 لقاء بلس</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><b id="stat-chats">—</b><span>محادثات اليوم</span></div>
+      <div class="stat"><b id="stat-premium-days">—</b><span>أيام بلس</span></div>
+      <div class="stat"><b id="stat-referrals">—</b><span>إحالاتك</span></div>
+    </div>
+
+    <form id="profile-form" class="form">
+      <h3>✏️ عدّل بروفايلك</h3>
+      <label>الاسم المستعار
+        <input id="f-nickname" type="text" maxlength="30" placeholder="مثال: عاشق القهوة">
+      </label>
+      <label>العمر
+        <input id="f-age" type="number" min="18" max="99" placeholder="مثال: 28">
+      </label>
+      <label>البلد
+        <input id="f-country" type="text" maxlength="40" placeholder="مثال: سوريا">
+      </label>
+      <label>الاهتمامات (مفصولة بفواصل)
+        <input id="f-interests" type="text" maxlength="120" placeholder="مثال: قراءة، سفر، قهوة">
+      </label>
+      <button class="btn-primary" type="submit">💾 حفظ التعديلات</button>
+      <p class="form-note">الحفظ بيبعت التعديلات للبوت وبيطبقها على بروفايلك.</p>
+    </form>
+
+    <div id="profile-nome" class="empty-state hidden">
+      <div class="empty-art">👤</div>
+      <h3>بروفايلك مو محمّل هون</h3>
+      <p>افتح التطبيق من زر البوت ليظهر بروفايلك. فيك تعدّل من النموذج فوق وبتنحفظ لما تبعتها.</p>
+      <a class="btn-primary" href="https://t.me/LiqaChatBot">💬 فتح البوت</a>
+    </div>
+  </section>
+
+  <!-- ============ بلس ============ -->
+  <section id="screen-premium" class="screen">
+    <div class="screen-head">
+      <h2>💎 لقاء بلس</h2>
+      <p class="screen-sub">بلا حدود، بلا انتظار، بأولوية</p>
+    </div>
+
+    <div id="premium-status" class="premium-status">
+      <span class="premium-status-icon">💎</span>
+      <div><b id="premium-status-title">أنت على الحساب المجاني</b>
+      <p id="premium-status-sub">5 محادثات جديدة باليوم — رقّيها لبلا حدود</p></div>
+    </div>
+
+    <div class="benefits">
+      <div class="benefit">♾️ <b>محادثات بلا حدود</b><span>احكِ مع مين ما بدك، بلا عدّاد يومي</span></div>
+      <div class="benefit">🎯 <b>فلاتر مطابقة</b><span>جنس، عمر، بلد، اهتمامات — اختر من يناسبك</span></div>
+      <div class="benefit">⚡ <b>أولوية المطابقة</b><span>بتتوصل أسرع من الكل</span></div>
+      <div class="benefit">🚫 <b>من دون إعلانات</b><span>تجربة نظيفة وهادية</span></div>
+      <div class="benefit">🔮 <b>الخاطبة الذكية</b><span>قريباً — مطابقة حسب الشخصية</span></div>
+    </div>
+
+    <div class="method-toggle" role="group" aria-label="طريقة الدفع">
+      <button type="button" data-method="stars" class="method-btn active">⭐ نجوم</button>
+      <button type="button" data-method="usdt" class="method-btn">₮ USDT</button>
+      <button type="button" data-method="syriatel" class="method-btn">📱 Syriatel Cash</button>
+    </div>
+
+    <div class="tiers">
+      <div class="tier" data-tier="monthly">
+        <div class="tier-top"><span class="tier-name">شهري</span><span class="tier-price" id="price-monthly">150 ⭐</span></div>
+        <p class="tier-desc">شهر كامل من لقاء بلس</p>
+        <button class="btn-primary tier-buy" type="button">اشترك الآن</button>
+      </div>
+      <div class="tier tier-best" data-tier="quarterly">
+        <span class="tier-badge">الأكثر توفيراً ✨</span>
+        <div class="tier-top"><span class="tier-name">3 شهور</span><span class="tier-price" id="price-quarterly">350 ⭐</span></div>
+        <p class="tier-desc">3 شهور — وفّر مقارنة بالشهري</p>
+        <button class="btn-primary tier-buy" type="button">اشترك الآن</button>
+      </div>
+    </div>
+    <p class="game-note">الدفع بالنجوم فوري داخل البوت. USDT و Syriatel Cash يدوي: بتحوّل وبتبعت الإثبات، والأدمن بيأكد وبيفعّل اشتراكك.</p>
+  </section>
+
+  <!-- ============ دعوة ============ -->
+  <section id="screen-invite" class="screen">
+    <div class="screen-head">
+      <h2>🎁 ادعُ أصدقاءك</h2>
+      <p class="screen-sub">كل صديق بيجيب لك أيام بلس مجانية</p>
+    </div>
+
+    <div class="invite-card">
+      <div class="invite-art">💌</div>
+      <p>رابط دعوتك الخاص</p>
+      <code id="invite-link" class="invite-link" dir="ltr">https://t.me/LiqaChatBot</code>
+      <div class="row-btns">
+        <button id="btn-invite-copy" class="btn-primary" type="button">📋 نسخ الرابط</button>
+        <button id="btn-invite-share" class="btn-ghost" type="button">📤 مشاركة</button>
+      </div>
+      <p id="invite-noid" class="game-note hidden">افتح التطبيق من زر البوت ليظهر رابطك الخاص برقمك.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><b id="invite-count">—</b><span>أصدقاء دعوتهم</span></div>
+      <div class="stat"><b id="invite-days">—</b><span>أيام بلس ربحتها</span></div>
+      <div class="stat"><b>10</b><span>سقف المكافآت / شهر</span></div>
+    </div>
+
+    <div class="how-box">
+      <h3>كيف بتشتغل المكافآت؟</h3>
+      <ul>
+        <li>🎁 <b>يوم بلس</b> لك لما صديقك يسجّل من رابطك</li>
+        <li>🎁🎁🎁 <b>+3 أيام</b> لما يكمل بروفايله ويعمل أول محادثة</li>
+        <li>🎁 <b>يوم هدية</b> للصديق الجديد كمان — الطرفان بيربحوا</li>
+        <li>🛡️ مكافأة وحدة لكل حساب حقيقي — ما في إحالة للنفس</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="التنقل">
+  <button type="button" data-screen="discover" class="nav-btn active"><span class="nav-ico">💫</span><span>اكتشف</span></button>
+  <button type="button" data-screen="games" class="nav-btn"><span class="nav-ico">🎮</span><span>ألعاب</span></button>
+  <button type="button" data-screen="profile" class="nav-btn"><span class="nav-ico">👤</span><span>بروفايلي</span></button>
+  <button type="button" data-screen="premium" class="nav-btn"><span class="nav-ico">💎</span><span>بلس</span></button>
+  <button type="button" data-screen="invite" class="nav-btn"><span class="nav-ico">🎁</span><span>دعوة</span></button>
+</nav>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3 id="modal-title">أرسل للبوت</h3>
+    <p id="modal-text"></p>
+    <code id="modal-payload" class="modal-payload" dir="ltr"></code>
+    <div class="row-btns">
+      <button id="btn-modal-copy" class="btn-primary" type="button">📋 نسخ</button>
+      <a id="btn-modal-open" class="btn-ghost" href="https://t.me/LiqaChatBot">💬 فتح البوت</a>
+      <button id="btn-modal-close" class="btn-ghost" type="button">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
