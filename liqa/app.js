@@ -220,9 +220,52 @@ function fetchProfiles() {
 }
 
 /* ================= جسر تيليجرام ================= */
+/* سكربت تيليجرام يُحمَّل async — قد يصل بعد تشغيل app.js، فلا نلتقطه
+   مرة واحدة عند التحميل، بل نكتشفه متى ما ظهر (detectTelegram /
+   waitForTelegram). كل استخدامات tg محمية: بدونه التطبيق شغال كاملاً،
+   و sendData بيتحول لنافذة بديلة مع نسخ. */
 var tg = null;
-if (typeof window !== 'undefined' && window.Telegram && window.Telegram.WebApp) {
-  tg = window.Telegram.WebApp;
+var tgWired = false;
+
+/* يرجع كائن WebApp من نافذة معينة (افتراضياً window) أو null — قابلة للاختبار. */
+function getTelegramApp(win) {
+  var w = win || (typeof window !== 'undefined' ? window : null);
+  return (w && w.Telegram && w.Telegram.WebApp) ? w.Telegram.WebApp : null;
+}
+
+/* يلتقط كائن تيليجرام إن وُجد — يرجع true عند الالتقاط. */
+function detectTelegram(win) {
+  var app = getTelegramApp(win);
+  if (app) { tg = app; return true; }
+  return false;
+}
+
+/* يوصّل ميزات تيليجرام (ready/expand/زر الرجوع/الثيم) — مرة واحدة فقط.
+   تُستدعى فور وصول السكربت، سواء قبل init أو بعده. */
+function wireTelegram() {
+  if (tgWired || !tg) return;
+  tgWired = true;
+  try { tg.ready(); tg.expand(); } catch (e) { /* تجاهل */ }
+  try {
+    if (tg.BackButton && tg.BackButton.onClick) {
+      tg.BackButton.onClick(function () {
+        if (currentGamePanel) { showGamePanel(null); haptic('light'); }
+      });
+    }
+  } catch (e) { /* تجاهل */ }
+  syncBackButton();
+  applyTheme();
+  try { renderInvite(); } catch (e) { /* بلا DOM (اختبارات) — يُعاد العرض عند أول رسم */ }
+}
+
+/* يستطلع وصول window.Telegram.WebApp كل 100ms حتى 5 ثوانٍ، ثم يتوقف
+   بصمت — المتصفح العادي يكمل بلا تيليجرام. */
+function waitForTelegram() {
+  var tries = 0;
+  var timer = setInterval(function () {
+    if (detectTelegram()) { clearInterval(timer); wireTelegram(); return; }
+    if (++tries >= 50) clearInterval(timer);
+  }, 100);
 }
 
 function haptic(kind) {
@@ -795,17 +838,10 @@ function init() {
     copyText($('modal-payload').textContent, 'تم النسخ ✓');
   });
 
-  // تيليجرام: زر الرجوع الأصلي — يظهر فقط داخل لوحة لعبة
-  try {
-    if (tg) { tg.ready(); tg.expand(); }
-    if (tg && tg.BackButton && tg.BackButton.onClick) {
-      tg.BackButton.onClick(function () {
-        if (currentGamePanel) { showGamePanel(null); haptic('light'); }
-      });
-    }
-  } catch (e) { /* تجاهل */ }
-  syncBackButton();
-  applyTheme();
+  // تيليجرام: سكربته async — قد يصل بعد init. نوصّله فور وصوله؛
+  // وكل شي فوق شغال بدونه (sendData بيتحول لنافذة بديلة).
+  if (detectTelegram()) wireTelegram();
+  else waitForTelegram();
 }
 
 if (typeof document !== 'undefined') {
@@ -827,6 +863,10 @@ if (typeof module !== 'undefined' && module.exports) {
     tierPrice: tierPrice,
     backButtonVisible: backButtonVisible,
     buyFallbackText: buyFallbackText,
+    getTelegramApp: getTelegramApp,
+    detectTelegram: detectTelegram,
+    wireTelegram: wireTelegram,
+    canSendData: canSendData,
     formatDateAr: formatDateAr,
     normInterests: normInterests,
     decodeParamJSON: decodeParamJSON,
