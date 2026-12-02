@@ -1,0 +1,224 @@
+/* الأوفاق 🕌 — Mini App styles
+   Gold on emerald — matches the bot avatar (gold Lo Shu + «وفق» on emerald).
+   Mobile-first, RTL. No build step. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #06281f;
+  --bg2: #0a3d2e;
+  --emerald-deep: #04170f;
+  --gold: #d4af37;
+  --gold-soft: #f0c674;
+  --gold-deep: #b08d2c;
+  --ink: #f7f0dc;
+  --muted: #b9cbb8;
+  --muted-2: #8aa78d;
+  --card: rgba(255, 255, 255, .06);
+  --card-2: rgba(255, 255, 255, .09);
+  --border: rgba(212, 175, 55, .35);
+  --border-soft: rgba(212, 175, 55, .2);
+  --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  --radius: 20px;
+  --nav-h: 66px;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 55%, var(--emerald-deep) 100%);
+  color: var(--ink);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: calc(var(--nav-h) + 28px);
+  overflow-x: hidden;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- background decor ---------- */
+.bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.orb { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+.orb-gold { width: 300px; height: 300px; background: #b8860b; top: -110px; right: -90px; opacity: .28; }
+.orb-emerald { width: 280px; height: 280px; background: #0f7a5c; bottom: 12%; left: -110px; opacity: .3; }
+
+/* ---------- header ---------- */
+.app-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 18px 20px 6px;
+}
+.loshu {
+  display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px);
+  gap: 2px; flex: none;
+  filter: drop-shadow(0 0 12px rgba(212, 175, 55, .55));
+}
+.loshu span {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900; color: var(--bg);
+  background: linear-gradient(135deg, var(--gold), var(--gold-soft));
+  border-radius: 6px;
+}
+.logo-text h1 {
+  font-size: 28px; font-weight: 900; line-height: 1.05;
+  background: linear-gradient(90deg, #fff, var(--gold-soft) 60%, var(--gold));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.logo-text p { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+/* ---------- screens ---------- */
+main { padding: 6px 16px 0; max-width: 520px; margin: 0 auto; }
+.screen { display: none; animation: screenIn .35s ease both; }
+.screen.active { display: block; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.screen-head { margin: 10px 4px 16px; }
+.screen-head h2 { font-size: 24px; font-weight: 900; }
+.screen-sub { color: var(--muted); font-size: 13.5px; margin-top: 2px; line-height: 1.6; }
+.model-line {
+  margin-top: 10px; font-size: 13px; line-height: 1.8; color: var(--gold-soft);
+  background: rgba(212, 175, 55, .1); border: 1px solid var(--border-soft);
+  border-radius: 12px; padding: 9px 12px;
+}
+
+/* ---------- notice (non-Telegram) ---------- */
+.tg-notice {
+  background: rgba(212, 175, 55, .14); border: 1.5px solid var(--gold);
+  border-radius: var(--radius); padding: 14px 16px; margin: 8px 4px 14px;
+  font-size: 14px; line-height: 1.9; color: var(--ink);
+  animation: screenIn .35s ease both;
+}
+
+/* ---------- forms ---------- */
+.form {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);
+}
+.form-label { display: block; font-size: 13.5px; font-weight: 800; color: var(--muted); margin-bottom: 12px; }
+.form input {
+  display: block; width: 100%; margin-top: 6px;
+  font-family: inherit; font-size: 16px; color: var(--ink);
+  background: rgba(0, 0, 0, .25); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px 14px; outline: none;
+}
+.form input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(212, 175, 55, .2); }
+.form input.input-error { border-color: #e06666; box-shadow: 0 0 0 3px rgba(224, 102, 102, .2); }
+.form-error { color: #ff9d9d; font-size: 13.5px; font-weight: 700; line-height: 1.8; margin: 4px 0 12px; }
+.form-note { color: var(--muted); font-size: 12.5px; line-height: 1.8; margin-top: 12px; text-align: center; }
+
+/* ---------- template picker ---------- */
+.template-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px;
+}
+.template-btn {
+  font-family: inherit; cursor: pointer; text-align: center;
+  background: var(--card-2); color: var(--ink); border: 1px solid var(--border-soft);
+  border-radius: 14px; padding: 11px 6px; font-size: 13.5px; font-weight: 800; line-height: 1.5;
+  transition: all .15s;
+}
+.template-btn:active { transform: scale(.97); }
+.template-btn.active {
+  background: linear-gradient(135deg, var(--gold-deep), var(--gold));
+  color: var(--bg); border-color: transparent;
+  box-shadow: 0 6px 18px rgba(212, 175, 55, .4);
+}
+.template-hint { color: var(--gold-soft); font-size: 13px; line-height: 1.8; margin: 12px 0 4px; font-weight: 700; }
+
+/* ---------- buttons ---------- */
+.btn-primary, .btn-ghost {
+  font-family: inherit; font-weight: 800; font-size: 15px;
+  border: none; border-radius: 16px; padding: 13px 20px; cursor: pointer;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .15s;
+  text-decoration: none; display: inline-block; text-align: center;
+}
+.btn-primary {
+  color: var(--bg);
+  background: linear-gradient(135deg, var(--gold-deep), var(--gold) 55%, var(--gold-soft));
+  box-shadow: 0 8px 22px rgba(212, 175, 55, .35);
+}
+.btn-primary:active { transform: scale(.97); }
+.btn-primary:disabled { opacity: .45; box-shadow: none; cursor: default; }
+.btn-ghost {
+  color: var(--ink); background: var(--card-2);
+  border: 1px solid var(--border);
+}
+.btn-ghost:active { transform: scale(.97); }
+.btn-block { width: 100%; margin-top: 14px; }
+
+/* ---------- success ---------- */
+.success-card {
+  background: linear-gradient(165deg, rgba(212, 175, 55, .16), rgba(10, 61, 46, .9));
+  border: 1px solid var(--gold); border-radius: var(--radius);
+  padding: 30px 22px; text-align: center; box-shadow: var(--shadow);
+  animation: screenIn .35s ease both;
+}
+.success-art { font-size: 52px; }
+.success-card h3 { font-size: 19px; font-weight: 900; margin: 8px 0; }
+.success-card p { color: var(--muted); font-size: 14px; line-height: 1.9; }
+.success-card .btn-ghost { margin-top: 16px; }
+
+/* ---------- jummal calculator ---------- */
+.jummal-result { text-align: center; margin-top: 16px; animation: screenIn .35s ease both; }
+.jummal-total {
+  font-size: 52px; font-weight: 900; color: var(--gold); line-height: 1;
+}
+.jummal-total::before { content: "المجموع: "; font-size: 16px; color: var(--muted); font-weight: 700; }
+.jummal-breakdown {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px;
+}
+.jummal-letter {
+  background: var(--card-2); border: 1px solid var(--border-soft);
+  border-radius: 12px; padding: 7px 10px; font-size: 15px; font-weight: 800;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 44px;
+}
+.jummal-letter small { font-size: 11px; color: var(--gold-soft); font-weight: 700; }
+
+/* ---------- quran search ---------- */
+.quran-results { margin-top: 16px; display: grid; gap: 10px; }
+.quran-hit {
+  background: var(--card-2); border: 1px solid var(--border-soft);
+  border-radius: 16px; padding: 14px 16px;
+  animation: screenIn .3s ease both;
+}
+.quran-hit-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; font-weight: 800; color: var(--gold-soft); margin-bottom: 6px;
+}
+.quran-hit-text {
+  font-size: 19px; line-height: 2.1; font-weight: 700; color: var(--ink);
+  font-family: 'Noto Naskh Arabic', 'Traditional Arabic', system-ui, serif;
+}
+.quran-empty { text-align: center; color: var(--muted); font-size: 14px; line-height: 1.9; padding: 18px 0 6px; }
+
+/* ---------- bottom nav ---------- */
+.bottom-nav {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 10;
+  display: flex;
+  background: rgba(4, 23, 15, .94);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--border);
+  padding: 6px 4px calc(8px + env(safe-area-inset-bottom));
+}
+.nav-btn {
+  flex: 1; font-family: inherit; background: none; border: none; cursor: pointer;
+  color: var(--muted-2); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 11px; font-weight: 800; padding: 4px 0;
+}
+.nav-ico { font-size: 22px; filter: grayscale(.7); transition: all .2s; }
+.nav-btn.active { color: var(--gold-soft); }
+.nav-btn.active .nav-ico { filter: none; transform: scale(1.15); }
+
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; bottom: calc(var(--nav-h) + 18px); left: 50%; transform: translateX(-50%);
+  background: rgba(4, 23, 15, .97); border: 1px solid var(--gold);
+  color: var(--ink); font-weight: 700; font-size: 14px;
+  padding: 11px 18px; border-radius: 999px; box-shadow: var(--shadow); z-index: 50;
+  max-width: 90vw; text-align: center;
+  animation: screenIn .25s ease both;
+}
+
+@media (max-width: 360px) {
+  .template-grid { grid-template-columns: repeat(2, 1fr); }
+  .loshu { grid-template-columns: repeat(3, 22px); grid-template-rows: repeat(3, 22px); }
+  .loshu span { font-size: 12px; }
+}

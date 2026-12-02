@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06281f">
+<title>الأوفاق 🕌 — مائدة الحكماء</title>
+<link rel="preconnect" href="https://telegram.org">
+<style>
+/* CSS الحرج للرسم الأول — يرسم الهيكل فور تحميل HTML، قبل وصول styles.css
+   (يُحمَّل لاحقاً بلا حجب) وقبل أي JS. */
+:root{--bg:#06281f;--bg2:#0a3d2e;--gold:#d4af37;--gold-soft:#f0c674;--ink:#f7f0dc;--muted:#b9cbb8;--muted-2:#8aa78d;--card:rgba(255,255,255,.06);--card-2:rgba(255,255,255,.09);--border:rgba(212,175,55,.35);--radius:20px;--nav-h:66px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif;background:linear-gradient(180deg,#06281f 0%,#0a3d2e 55%,#04170f 100%);color:#f7f0dc;min-height:100vh;padding-bottom:94px;overflow-x:hidden}
+.hidden{display:none!important}
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orb{position:absolute;border-radius:50%;filter:blur(70px);opacity:.5}
+.orb-gold{width:300px;height:300px;background:#b8860b;top:-110px;right:-90px;opacity:.28}
+.orb-emerald{width:280px;height:280px;background:#0f7a5c;bottom:12%;left:-110px;opacity:.3}
+.app-header{display:flex;align-items:center;gap:14px;padding:18px 20px 6px}
+.loshu{display:grid;grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,26px);gap:2px;flex:none}
+.loshu span{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#06281f;background:linear-gradient(135deg,#d4af37,#f0c674);border-radius:6px}
+.logo-text h1{font-size:28px;font-weight:900;line-height:1.05}
+.logo-text p{font-size:12px;color:#b9cbb8;font-weight:600}
+main{padding:6px 16px 0;max-width:520px;margin:0 auto}
+.screen{display:none}
+.screen.active{display:block}
+.screen-head{margin:10px 4px 16px}
+.screen-head h2{font-size:24px;font-weight:900}
+.screen-sub{color:#b9cbb8;font-size:13.5px;margin-top:2px;line-height:1.6}
+.btn-primary,.btn-ghost{font-family:inherit;font-weight:800;font-size:15px;border:none;border-radius:16px;padding:13px 20px;text-decoration:none;display:inline-block;text-align:center}
+.btn-primary{color:#06281f;background:linear-gradient(135deg,#d4af37,#f0c674)}
+.btn-ghost{color:#f7f0dc;background:var(--card-2);border:1px solid var(--border)}
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:10;display:flex;background:rgba(4,23,15,.94);border-top:1px solid var(--border);padding:6px 4px 8px}
+.nav-btn{flex:1;font-family:inherit;background:none;border:none;color:var(--muted-2);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:800;padding:4px 0}
+.nav-ico{font-size:22px}
+.nav-btn.active{color:var(--gold-soft)}
+</style>
+<link rel="stylesheet" href="styles.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="styles.css"></noscript>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <span class="orb orb-gold"></span>
+  <span class="orb orb-emerald"></span>
+</div>
+
+<header class="app-header">
+  <div class="loshu" aria-hidden="true">
+    <span>٤</span><span>٩</span><span>٢</span>
+    <span>٣</span><span>٥</span><span>٧</span>
+    <span>٨</span><span>١</span><span>٦</span>
+  </div>
+  <div class="logo-text">
+    <h1>الأوفاق</h1>
+    <p>مائدة الحكماء — وفقك يصلك برسالة خاصة</p>
+  </div>
+</header>
+
+<main>
+  <div id="tg-notice" class="tg-notice hidden" role="alert">
+    ⚠️ هذا التطبيق يُفتح من داخل تيليجرام فقط — افتحه من زر «افتح تطبيق الأوفاق»
+    في المجموعة (أمر <b>/wafq</b>)، حتى يصلك الوفق برسالة خاصة.
+  </div>
+
+  <!-- ============ الوفق ============ -->
+  <section id="screen-wafq" class="screen active">
+    <div class="screen-head">
+      <h2>الوفق</h2>
+      <p class="screen-sub">اختر القالب، أدخل الأرقام، والوفق بيوصلك خاص برسالة خاصة 📩</p>
+      <p class="model-line">أول وفق مجاني، وبعدها كل وفق برصيد واحد تجيبه بدعوة صديق للمجموعة أو للقاء — البوت بيحاسب الرصيد.</p>
+    </div>
+
+    <form id="wafq-form" class="form" novalidate>
+      <label class="form-label">القالب
+        <span id="template-grid" class="template-grid" role="group" aria-label="قوالب الأوفاق"></span>
+      </label>
+      <p id="template-hint" class="template-hint"></p>
+      <div id="wafq-fields"></div>
+      <p id="wafq-error" class="form-error hidden" role="alert"></p>
+      <button class="btn-primary btn-block" type="submit">📩 أرسل الطلب — يصلك الوفق خاصاً</button>
+    </form>
+
+    <div id="wafq-success" class="success-card hidden">
+      <div class="success-art">📩</div>
+      <h3>تم — وصلك الوفق برسالة خاصة</h3>
+      <p>افتح محادثتك الخاصة مع البوت <b>@awfaqbot</b> وستجد الوفق هناك.</p>
+      <button id="btn-another-wafq" class="btn-ghost" type="button">طلب وفق آخر</button>
+    </div>
+  </section>
+
+  <!-- ============ حساب الجمل ============ -->
+  <section id="screen-jummal" class="screen">
+    <div class="screen-head">
+      <h2>حساب الجمل</h2>
+      <p class="screen-sub">اكتب أي نص عربي، واحسب جملته حرفاً حرفاً — جرّب: «الله» = 66</p>
+    </div>
+
+    <div class="form">
+      <label class="form-label">النص
+        <input id="jummal-input" type="text" placeholder="مثال: بسم الله الرحمن الرحيم" autocomplete="off">
+      </label>
+      <div id="jummal-result" class="jummal-result hidden">
+        <div class="jummal-total"><span id="jummal-total-num">0</span></div>
+        <div id="jummal-breakdown" class="jummal-breakdown"></div>
+      </div>
+      <p id="jummal-status" class="form-note">جارٍ تجهيز الحاسبة…</p>
+      <button id="btn-use-as-input" class="btn-primary btn-block hidden" type="button">⬅ استخدم كمدخل للوفق</button>
+    </div>
+  </section>
+
+  <!-- ============ البحث في القرآن ============ -->
+  <section id="screen-quran" class="screen">
+    <div class="screen-head">
+      <h2>البحث في القرآن</h2>
+      <p class="screen-sub">ابحث بكلمة أو عبارة — النتائج بنصها العثماني الأصلي مع اسم السورة ورقم الآية</p>
+    </div>
+
+    <div class="form">
+      <label class="form-label">كلمة أو عبارة
+        <input id="quran-input" type="text" placeholder="مثال: الكوثر" autocomplete="off">
+      </label>
+      <button id="btn-quran-search" class="btn-primary btn-block" type="button">🔍 ابحث</button>
+      <p id="quran-status" class="form-note">المصحف يُحمَّل عند أول بحث فقط (1.4 م.ب).</p>
+      <div id="quran-results" class="quran-results"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav" aria-label="التنقل">
+  <button type="button" data-screen="wafq" class="nav-btn active"><span class="nav-ico">🔲</span><span>الوفق</span></button>
+  <button type="button" data-screen="jummal" class="nav-btn"><span class="nav-ico">🔢</span><span>حساب الجمل</span></button>
+  <button type="button" data-screen="quran" class="nav-btn"><span class="nav-ico">📖</span><span>البحث في القرآن</span></button>
+</nav>
+
+<div id="toast" class="toast hidden" role="status"></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js" async></script>
+<script src="app.js"></script>
+</body>
+</html>
