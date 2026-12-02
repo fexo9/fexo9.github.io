@@ -11,6 +11,27 @@ import { digitSum, jafr } from './lib.js';
 
 export const ABJAD_ORDER = 'ابجدهوزحطيكلمنسعفصقرشتثخذضظغ';
 
+// --- طلسم من أي وفق (الطريقة 101، ص 189–190) ------------------------------
+// Rule (book, p. 190): «نكتب جفور كل عدد تحتها لكن حرفيا» — each cell's
+// JAFR (digit-sum) mapped to its abjad-order position becomes the letter
+// under it (1116→9→ط، 1123→7→ز …). The jafr is the digit-sum ALWAYS —
+// even for small cells (18→9→ط, not 18→ص). For large cells the sum is
+// reduced again until ≤ 28 (cellJafr below). This is NOT the «الجفر الأول»
+// of method 66 (the number itself if ≤ 28) — that belongs to the letter
+// seal and must not be used here. The book's worked grid is the fixed
+// 1115–1123 triangle, but the RULE applies to any wafq grid: the home
+// screen applies it to the triangle generated from the user's own
+// name/number. (Python mirror: methods/talismans.py _talisman_from_number.)
+export function cellJafr(v) {
+  let s = digitSum(v);
+  while (s > 28) s = digitSum(s);
+  return s;
+}
+
+export function talismanLettersFromGrid(grid) {
+  return grid.map((row) => row.map((v) => ABJAD_ORDER[cellJafr(v) - 1]));
+}
+
 // --- #43 — استخراج الطلسم من الوفق (inv 101) ----------------------------------
 
 export const TALISMAN_WAFQ_GRID = [
