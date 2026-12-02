@@ -215,6 +215,7 @@ function ensureJummal() {
 var state = {
   template: 'ahwaj',
   lastJummalTotal: null,
+  jummalVariant: 'mashriqi',
   quranLoaded: false,
   quranLoading: false
 };
@@ -373,7 +374,7 @@ function runJummal() {
     state.lastJummalTotal = null;
     return;
   }
-  var r = jummalModule.jummal(text);
+  var r = jummalModule.jummal(text, state.jummalVariant);
   state.lastJummalTotal = r.total;
   $('jummal-total-num').textContent = r.total;
   var box = $('jummal-breakdown');
@@ -389,6 +390,22 @@ function runJummal() {
   }
   resultEl.classList.remove('hidden');
   useBtn.classList.remove('hidden');
+}
+
+/* الطريقة المشرقية هي الافتراضية؛ أي قيمة غير معروفة تعود إليها. */
+function normalizeJummalVariant(v) {
+  return (v === 'maghribi' || v === 'mashriqi') ? v : 'mashriqi';
+}
+
+/* يبدّل طريقة الحساب ويعيد الحساب فوراً — مجموع «استخدم كمدخل للوفق»
+   هو دائماً مجموع الطريقة المختارة حالياً. */
+function setJummalVariant(v) {
+  state.jummalVariant = normalizeJummalVariant(v);
+  var m = $('jummal-variant-mashriqi');
+  var g = $('jummal-variant-maghribi');
+  if (m) m.classList.toggle('active', state.jummalVariant === 'mashriqi');
+  if (g) g.classList.toggle('active', state.jummalVariant === 'maghribi');
+  runJummal();
 }
 
 /* Fills the wafq form's single-number field with the calculator total.
@@ -473,6 +490,8 @@ function init() {
   });
 
   $('jummal-input').addEventListener('input', runJummal);
+  $('jummal-variant-mashriqi').addEventListener('click', function () { setJummalVariant('mashriqi'); });
+  $('jummal-variant-maghribi').addEventListener('click', function () { setJummalVariant('maghribi'); });
   $('btn-use-as-input').addEventListener('click', useJummalAsInput);
 
   $('btn-quran-search').addEventListener('click', runQuranSearch);
@@ -498,6 +517,7 @@ if (typeof module !== 'undefined' && module.exports) {
     parsePositiveInt: parsePositiveInt,
     arabicLetters: arabicLetters,
     validateJafrQuestion: validateJafrQuestion,
+    normalizeJummalVariant: normalizeJummalVariant,
     buildPayload: buildPayload,
     validateTemplateInputs: validateTemplateInputs,
     getTelegramApp: getTelegramApp,

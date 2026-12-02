@@ -16,13 +16,26 @@
 
 import quranData from './quran.json' with { type: 'json' };
 
-// Standard Mashriqi abjad table.
+// Two abjad tables: Mashriqi (default) and Maghrebi — they differ only
+// in س/ص/ض/ظ/غ/ش, which swap values; everything else is identical.
+
+// Standard Mashriqi abjad table (default).
 export const ABJAD = {
   'ا': 1, 'ب': 2, 'ج': 3, 'د': 4, 'ه': 5, 'و': 6, 'ز': 7, 'ح': 8, 'ط': 9,
   'ي': 10, 'ك': 20, 'ل': 30, 'م': 40, 'ن': 50, 'س': 60, 'ع': 70, 'ف': 80,
   'ص': 90, 'ق': 100, 'ر': 200, 'ش': 300, 'ت': 400, 'ث': 500, 'خ': 600,
   'ذ': 700, 'ض': 800, 'ظ': 900, 'غ': 1000,
 };
+
+// Maghrebi abjad table: only six letters differ from the Mashriqi table.
+export const ABJAD_MAGHRIBI = {
+  'ا': 1, 'ب': 2, 'ج': 3, 'د': 4, 'ه': 5, 'و': 6, 'ز': 7, 'ح': 8, 'ط': 9,
+  'ي': 10, 'ك': 20, 'ل': 30, 'م': 40, 'ن': 50, 'س': 300, 'ع': 70, 'ف': 80,
+  'ص': 60, 'ق': 100, 'ر': 200, 'ش': 1000, 'ت': 400, 'ث': 500, 'خ': 600,
+  'ذ': 700, 'ض': 90, 'ظ': 800, 'غ': 900,
+};
+
+const VARIANTS = { mashriqi: ABJAD, maghribi: ABJAD_MAGHRIBI };
 
 // Characters removed by normalization: tatweel, tashkeel (incl. madda U+0653
 // and hamza-above U+0654), dagger alef U+0670, Quranic annotation marks
@@ -47,15 +60,19 @@ export function normalizeArabicAlt(text) {
   return normalizeArabic(String(text).replace(/ٰ/g, 'ا'));
 }
 
-// حساب الجمل for any text. Returns { total, letters: [{letter, value}, ...] }.
+// حساب الجمل for any text. variant: 'mashriqi' (default) or 'maghribi' —
+// the two tables differ only in س/ص/ض/ظ/غ/ش. Throws on an unknown variant.
+// Returns { total, letters: [{letter, value}, ...] }.
 // Letters are reported AFTER normalization; spaces, punctuation, diacritics
 // and characters with no abjad value (e.g. lone hamza ء) contribute 0 and
 // do not appear in the breakdown.
-export function jummal(text) {
+export function jummal(text, variant = 'mashriqi') {
+  const table = VARIANTS[variant];
+  if (!table) throw new Error('unknown jummal variant: ' + variant);
   const letters = [];
   let total = 0;
   for (const ch of normalizeArabic(text)) {
-    const value = ABJAD[ch];
+    const value = table[ch];
     if (value !== undefined) {
       letters.push({ letter: ch, value });
       total += value;

@@ -172,6 +172,21 @@ main { padding: 6px 16px 0; max-width: 520px; margin: 0 auto; }
 }
 .jummal-letter small { font-size: 11px; color: var(--gold-soft); font-weight: 700; }
 
+/* ---------- مبدّل مشرقي / مغربي ---------- */
+.jummal-variant { display: flex; gap: 8px; margin-bottom: 12px; }
+.variant-btn {
+  flex: 1; font-family: inherit; cursor: pointer; text-align: center;
+  background: var(--card-2); color: var(--ink); border: 1px solid var(--border-soft);
+  border-radius: 14px; padding: 10px 6px; font-size: 14px; font-weight: 800;
+  transition: all .15s;
+}
+.variant-btn:active { transform: scale(.97); }
+.variant-btn.active {
+  background: linear-gradient(135deg, var(--gold-deep), var(--gold));
+  color: var(--bg); border-color: transparent;
+  box-shadow: 0 6px 18px rgba(212, 175, 55, .4);
+}
+
 /* ---------- quran search ---------- */
 .quran-results { margin-top: 16px; display: grid; gap: 10px; }
 .quran-hit {
