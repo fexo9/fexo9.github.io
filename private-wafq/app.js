@@ -9,7 +9,7 @@
 // the bot must handle the web_app_data update. Outside Telegram the send
 // button shows a short note instead.
 import { runStep } from './flows.js';
-import { generateHomeWafq, buildSendPayload, sendPayload } from './home.js';
+import { generateHomeWafq, buildSendPayload, sendPayload, homeType, DEFAULT_HOME_TYPE } from './home.js';
 import { parseIntArabic } from './engine/lib.js';
 
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -72,8 +72,21 @@ function sendWafq(payload, noteEl) {
   return r.ok;
 }
 
+let selectedHomeType = DEFAULT_HOME_TYPE;
+
 // ---------------------------------------------------------------- home
 function renderHome() {
+  $$('#home-types .chip').forEach((chip) => {
+    chip.onclick = () => {
+      selectedHomeType = chip.dataset.type;
+      $$('#home-types .chip').forEach((c) => c.classList.toggle('active', c === chip));
+      $('#home-type-hint').textContent = homeType(selectedHomeType).hint;
+      // Stale result belongs to the previous type — clear it.
+      $('#home-result').classList.add('hidden');
+      $('#home-send-note').classList.add('hidden');
+      lastHome = null;
+    };
+  });
   $('#home-generate').onclick = runHomeGenerate;
   $('#home-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); runHomeGenerate(); }
@@ -87,6 +100,21 @@ function renderHome() {
   renderNav('home');
 }
 
+// Celestial result: letter/value table + reduction summary (no grid).
+function celestialHtml(r) {
+  let h = '';
+  if (r.rows && r.rows.length) {
+    h += '<table class="celestial-table"><thead><tr><th>الحرف</th><th>القيمة</th></tr></thead><tbody>'
+      + r.rows.map((x) => `<tr><td>${x.letter}</td><td>${x.value}</td></tr>`).join('')
+      + '</tbody></table>';
+  }
+  h += `<div class="celestial-sum">المجموع: ${r.total} &nbsp;•&nbsp; إسقاط 360 = ${r.remainder} &nbsp;•&nbsp; الهيئة: ${r.quarter} (${r.remainder})</div>`;
+  if (r.unknown && r.unknown.length) {
+    h += `<div class="hint center">حروف لم تُحسب: ${r.unknown.join('')}</div>`;
+  }
+  return h;
+}
+
 function runHomeGenerate() {
   const raw = $('#home-input').value;
   const errEl = $('#home-error');
@@ -97,7 +125,7 @@ function runHomeGenerate() {
   $('#home-send-note').classList.add('hidden');
   let r;
   try {
-    r = generateHomeWafq(raw);
+    r = generateHomeWafq(raw, selectedHomeType);
   } catch (e) {
     resEl.classList.add('hidden');
     errEl.textContent = e.message;
@@ -105,12 +133,34 @@ function runHomeGenerate() {
     return;
   }
   lastHome = r;
-  if (r.kind === 'name') {
+  if (r.render === 'celestial') {
+    jumEl.textContent = r.line;
+    jumEl.classList.remove('hidden');
+  } else if (r.kind === 'name') {
     jumEl.textContent = `«${r.input}» بالجمل = ${r.jummalValue}`;
     jumEl.classList.remove('hidden');
   }
   $('#home-result-title').textContent = r.title;
-  drawWafq($('#home-canvas'), r.grid, r.total, r.title);
+  const canvas = $('#home-canvas');
+  const celEl = $('#home-celestial');
+  const noteEl = $('#home-note');
+  if (r.render === 'celestial') {
+    canvas.classList.add('hidden');
+    $('#home-download').classList.add('hidden'); // no canvas to download
+    celEl.innerHTML = celestialHtml(r);
+    celEl.classList.remove('hidden');
+  } else {
+    celEl.classList.add('hidden');
+    canvas.classList.remove('hidden');
+    $('#home-download').classList.remove('hidden');
+    drawWafq(canvas, r.grid, r.total, r.title);
+  }
+  if (r.note) {
+    noteEl.textContent = r.note;
+    noteEl.classList.remove('hidden');
+  } else {
+    noteEl.classList.add('hidden');
+  }
   resEl.classList.remove('hidden');
   resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }

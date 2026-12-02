@@ -1,20 +1,56 @@
 // home.js — Home-screen logic for the private wafq Mini App (pure, no DOM).
-// The home screen is a USER tool: one input (a name OR a number), one big
-// button, and the wafq right there. Default flow: the triangle — hidden
-// rule (method 51, engine/hidden.js) computed from the name's جمل
-// (engine/jummal.js; a numeric input is used directly).
+// The home screen is a USER tool: pick a wafq TYPE, one input (a name OR
+// a number), one big button, and the wafq right there. The same input
+// feeds whichever type is selected; the default is the triangle.
+//
+// Types (rules from ~/workspace/wafq-book/methods-inventory.md, no inventions):
+//   triangle  — name → جمل مشرقي → hidden-rule triangle (method 51).
+//   mukhammas — number directly = centre K (name → جمل = K); P-pattern
+//               grid: cell = K + fixed 0–24 offset, total 5K+60. The
+//               P-pattern is a RECONSTRUCTION from the book's grids — the
+//               book never states it (labelled as such on screen).
+//   celestial — name → its letters in the final 360 table, summed and
+//               reduced mod 360 (methods 75/76); a number input is reduced
+//               mod 360 directly (same book reduction rule, quarters).
+//   talisman  — the triangle generated from the name/number, then method
+//               101's rule (p. 190): each cell's digit-sum as a letter
+//               under it (جفر كل عدد حرفياً).
 //
 // sendData payloads carry ONLY THE PARAMETERS (never the image —
 // Telegram.WebApp.sendData cannot carry a PNG). The bot redraws the wafq
 // from the parameters and sends it in the chat.
-//   { flow: 'triangle', method: 'hidden_rule', inputs: { number: N } }
+//   { flow, method, inputs } — method is one of the bot's 72 registry keys.
 
-import { jummal } from './engine/jummal.js';
+import { jummal, normalizeArabic } from './engine/jummal.js';
 import { generateHiddenTriangle } from './engine/hidden.js';
+import { mukhammasP } from './engine/mukhammas.js';
+import { celestialApply, rem360, FINAL_TABLE, QUARTERS } from './engine/celestial.js';
+import { talismanLettersFromGrid } from './engine/talismans.js';
 import { parseIntArabic } from './engine/lib.js';
 
-export const HOME_FLOW = 'triangle';
-export const HOME_METHOD = 'hidden_rule';
+export const HOME_TYPES = [
+  {
+    id: 'triangle', label: 'مثلث 3×3', flow: 'triangle', method: 'hidden_rule',
+    hint: 'اسم يُحسب بالجمل، أو رقم يُستخدم كما هو — مثلثه بالقاعدة الخفية.',
+  },
+  {
+    id: 'mukhammas', label: 'مخمس 5×5', flow: 'mukhammas', method: 'mukhammas_p',
+    hint: 'الرقم = مركز المخمس (المفتاح)؛ والاسم يُحسب بالجمل فيصير مركزه.',
+  },
+  {
+    id: 'celestial', label: 'الهيئة الفلكية', flow: 'celestial', method: 'celestial_apply',
+    hint: 'الاسم: حروفه من جدول الـ360 ثم إسقاط 360؛ والرقم: إسقاط 360 مباشرة.',
+  },
+  {
+    id: 'talisman', label: 'طلسم', flow: 'talisman', method: 'talisman_from_number',
+    hint: 'من مثلث اسمك أو رقمك: جفر كل خلية حرفاً تحتها (الطريقة 101).',
+  },
+];
+export const DEFAULT_HOME_TYPE = 'triangle';
+
+export function homeType(id) {
+  return HOME_TYPES.find((t) => t.id === id) || HOME_TYPES[0];
+}
 
 // Parse the single home input.
 //   - A whole number (Western or Arabic-Indic digits) → used directly.
@@ -33,19 +69,110 @@ export function parseHomeInput(raw) {
   return { kind: 'name', input: text, number: r.total, jummalValue: r.total };
 }
 
-// Generate the home wafq from the raw input: the hidden-rule triangle for
-// the resolved number, plus the exact sendData payload for it.
-export function generateHomeWafq(raw) {
+// Generate the home wafq from the raw input and the selected type.
+// Result shape (uniform): { kind, input, number, jummalValue,
+//   render: 'grid' | 'celestial', grid?, total?, title, line?, rows?,
+//   remainder?, quarter?, cycles?, note?, payload }.
+export function generateHomeWafq(raw, typeId = DEFAULT_HOME_TYPE) {
+  const type = homeType(typeId);
   const parsed = parseHomeInput(raw);
-  const grid = generateHiddenTriangle(parsed.number, 'hidden');
-  const payload = buildSendPayload(HOME_FLOW, HOME_METHOD, { number: parsed.number });
+  const n = parsed.number;
+
+  if (type.id === 'triangle') {
+    const grid = generateHiddenTriangle(n, 'hidden');
+    return {
+      ...parsed,
+      render: 'grid',
+      grid,
+      total: n,
+      title: `مثلث ${n} — القاعدة الخفية`,
+      payload: buildSendPayload('triangle', 'hidden_rule', { number: n }),
+    };
+  }
+
+  if (type.id === 'mukhammas') {
+    const m = mukhammasP(n);
+    return {
+      ...parsed,
+      render: 'grid',
+      grid: m.grid,
+      total: m.total,
+      title: `مخمس ${n} — قالب P`,
+      note: 'قالب P مستنتج من شبكات الكتاب — الكتاب لم ينصّ عليه لفظاً.',
+      payload: buildSendPayload('mukhammas', 'mukhammas_p', { center: n }),
+    };
+  }
+
+  if (type.id === 'celestial') {
+    if (parsed.kind === 'name') {
+      const c = celestialApply(parsed.input);
+      const rows = celestialRows(parsed.input);
+      return {
+        ...parsed,
+        render: 'celestial',
+        rows,
+        total: c.total,
+        remainder: c.remainder,
+        quarter: c.quarter,
+        cycles: c.cycles,
+        unknown: unknownLetters(parsed.input),
+        title: `الهيئة الفلكية — «${parsed.input}»`,
+        line: `«${parsed.input}» في جدول الهيئة = ${c.total} ← إسقاط 360 = ${c.remainder} (${c.quarter})`,
+        payload: buildSendPayload('celestial', 'celestial_apply', { letters: parsed.input }),
+      };
+    }
+    const rem = rem360(n);
+    const quarter = QUARTERS.find(([limit]) => rem <= limit)[1];
+    const cycles = (n - rem) / 360;
+    return {
+      ...parsed,
+      render: 'celestial',
+      rows: null,
+      total: n,
+      remainder: rem,
+      quarter,
+      cycles,
+      unknown: [],
+      title: `الهيئة الفلكية — العدد ${n}`,
+      line: `العدد ${n} ← إسقاط 360 = ${rem} (${quarter})`,
+      payload: buildSendPayload('celestial', 'celestial_number', { number: n }),
+    };
+  }
+
+  // talisman — method 101's rule on the triangle generated from the input.
+  const numbersGrid = generateHiddenTriangle(n, 'hidden');
+  const letters = talismanLettersFromGrid(numbersGrid);
   return {
     ...parsed,
-    grid,
-    total: parsed.number,
-    title: `مثلث ${parsed.number} — القاعدة الخفية`,
-    payload,
+    render: 'grid',
+    grid: letters,
+    numbersGrid,
+    total: n,
+    title: `طلسم من مثلث ${n}`,
+    note: 'جفر كل خلية حرفاً تحتها (الطريقة 101، ص 189–190).',
+    payload: buildSendPayload('talisman', 'talisman_from_number', { number: n }),
   };
+}
+
+// Per-letter rows of a name in the final 360 table (display only; the
+// reduction itself always comes from celestialApply — single source).
+export function celestialRows(name) {
+  const norm = normalizeArabic(String(name ?? ''));
+  const rows = [];
+  for (const ch of norm) {
+    if (ch in FINAL_TABLE) rows.push({ letter: ch, value: FINAL_TABLE[ch] });
+  }
+  return rows;
+}
+
+// Non-space letters of a name that are not in the 28-letter table.
+export function unknownLetters(name) {
+  const norm = normalizeArabic(String(name ?? ''));
+  const out = [];
+  for (const ch of norm) {
+    if (ch.trim() !== '' && !(ch in FINAL_TABLE)) out.push(ch);
+  }
+  return out;
 }
 
 // The one sendData shape used everywhere in the app:

@@ -93,3 +93,12 @@ main{padding:6px 16px 0;max-width:560px;margin:0 auto}
 .expl-details summary::-webkit-details-marker{display:none}
 .expl-details .card,.expl-details .notes-box{margin-top:10px;margin-bottom:0}
 @media (max-width:380px){.logo-text h1{font-size:22px}.screen-head h2{font-size:20px}}
+
+/* Home type selector (chips) + celestial result table. */
+.type-chips{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.chip{flex:1;font-family:inherit;font-size:14px;font-weight:800;color:var(--ink);background:var(--card-2);border:1px solid var(--border);border-radius:14px;padding:10px 4px;cursor:pointer;white-space:nowrap}
+.chip.active{color:#06281f;background:linear-gradient(135deg,#d4af37,#f0c674);border-color:transparent}
+.celestial-table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}
+.celestial-table th,.celestial-table td{border:1px solid var(--border);padding:8px;text-align:center}
+.celestial-table th{color:var(--gold-soft)}
+.celestial-sum{text-align:center;font-size:15px;font-weight:800;color:var(--gold-soft);margin:10px 0;line-height:1.9}

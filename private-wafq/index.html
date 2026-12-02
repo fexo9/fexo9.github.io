@@ -27,9 +27,15 @@
   <!-- Home: one input, one button, the wafq right here -->
   <section id="screen-home" class="screen active">
     <div class="home-gen card">
+      <div class="type-chips" id="home-types" role="tablist" aria-label="نوع الوفق">
+        <button type="button" class="chip active" data-type="triangle">مثلث 3×3</button>
+        <button type="button" class="chip" data-type="mukhammas">مخمس 5×5</button>
+        <button type="button" class="chip" data-type="celestial">الهيئة الفلكية</button>
+        <button type="button" class="chip" data-type="talisman">طلسم</button>
+      </div>
       <label for="home-input">الاسم أو الرقم</label>
       <input id="home-input" autocomplete="off" placeholder="مثال: لطيف  أو  129" inputmode="text">
-      <div class="hint">اسم يُحسب بالجمل، أو رقم يُستخدم كما هو.</div>
+      <div class="hint" id="home-type-hint">اسم يُحسب بالجمل، أو رقم يُستخدم كما هو — مثلثه بالقاعدة الخفية.</div>
       <button class="btn-primary btn-big" id="home-generate">✦ ولّد الوفق</button>
       <div id="home-jummal" class="jummal-line hidden"></div>
       <div id="home-error" class="error hidden"></div>
@@ -39,12 +45,14 @@
       <div class="wafq-wrap">
         <div class="wafq-title" id="home-result-title"></div>
         <canvas id="home-canvas"></canvas>
+        <div id="home-celestial" class="celestial-wrap hidden"></div>
       </div>
       <div class="btn-row">
         <button class="btn-primary" id="home-send">📩 أرسل لي الوفق</button>
         <button class="btn-ghost" id="home-download">⬇ حمّل</button>
       </div>
       <div id="home-send-note" class="send-note hidden"></div>
+      <div id="home-note" class="hint center hidden"></div>
       <div class="hint center">«أرسل لي الوفق» يرسل الأرقام فقط إلى البوت، فيرسم الوفق ويرسله لك في المحادثة.</div>
     </div>
   </section>
