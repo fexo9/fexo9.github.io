@@ -1,8 +1,15 @@
-// app.js — Mini App shell: 4 connected flows, step wizard, canvas rendering.
-// Standalone: all computation is local (flows.js + engine); nothing is sent
-// to the bot (no sendData — inline web_app buttons cannot deliver sendData
-// anyway; the bot's full 72-method menu stays as fallback).
+// app.js — Mini App shell: home wafq generator + 4 connected flows.
+// Standalone compute (flows.js + engine); the wafq itself is drawn here on
+// canvas. "أرسل لي الوفق" sends ONLY THE PARAMETERS to the bot via
+// Telegram.WebApp.sendData — { flow, method, inputs } — never the image
+// (sendData cannot carry a PNG); the bot redraws the wafq from the
+// parameters and sends it in the chat. Download stays as a fallback.
+// NOTE: sendData only delivers when the Web App is opened from a keyboard
+// button in a private chat — from an inline button it cannot deliver, and
+// the bot must handle the web_app_data update. Outside Telegram the send
+// button shows a short note instead.
 import { runStep } from './flows.js';
+import { generateHomeWafq, buildSendPayload, sendPayload } from './home.js';
 import { parseIntArabic } from './engine/lib.js';
 
 const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
@@ -18,6 +25,9 @@ let currentStep = 0;
 const flowCarry = {};
 // Per-flow done steps.
 const flowDone = {};
+// Last successful runs, for the send buttons (parameters only).
+let lastHome = null; // { payload, grid, total, title }
+let lastStepRun = null; // { payload }
 
 const FLOW_ICONS = { triangle: '🔺', mukhammas: '⭐', extractions: '✨', talismans: '🧿' };
 
@@ -35,7 +45,7 @@ function show(id) {
   $(id).classList.add('active');
   window.scrollTo(0, 0);
   if (tg && tg.BackButton) {
-    if (id === '#screen-home') tg.BackButton.hide();
+    if (['#screen-home', '#screen-flows', '#screen-about'].includes(id)) tg.BackButton.hide();
     else tg.BackButton.show();
   }
 }
@@ -46,8 +56,67 @@ function linkBadge(link) {
   return '<span class="link-badge link-entry">🚪 بداية المسار</span>';
 }
 
+// ---------------------------------------------------------------- send
+// One shared send path: parameters only, via sendData when available.
+// Returns true when sent; otherwise shows the note in `noteEl`.
+function sendWafq(payload, noteEl) {
+  const r = sendPayload(tg, payload);
+  if (r.ok) {
+    noteEl.textContent = 'تم الإرسال ✓ — سيصلك الوفق في المحادثة.';
+  } else if (r.reason === 'no-telegram') {
+    noteEl.textContent = 'افتح التطبيق من البوت ليصلك الوفق.';
+  } else {
+    noteEl.textContent = 'تعذّر الإرسال من هنا — افتح التطبيق من زر لوحة المفاتيح في المحادثة الخاصة، أو استخدم «حمّل».';
+  }
+  noteEl.classList.remove('hidden');
+  return r.ok;
+}
+
 // ---------------------------------------------------------------- home
 function renderHome() {
+  $('#home-generate').onclick = runHomeGenerate;
+  $('#home-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); runHomeGenerate(); }
+  });
+  $('#home-send').onclick = () => {
+    if (lastHome) sendWafq(lastHome.payload, $('#home-send-note'));
+  };
+  $('#home-download').onclick = () => {
+    if (lastHome) downloadCanvas($('#home-canvas'), lastHome.title.replace(/[^\w\u0600-\u06FF0-9]+/g, '_'));
+  };
+  renderNav('home');
+}
+
+function runHomeGenerate() {
+  const raw = $('#home-input').value;
+  const errEl = $('#home-error');
+  const jumEl = $('#home-jummal');
+  const resEl = $('#home-result');
+  errEl.classList.add('hidden');
+  jumEl.classList.add('hidden');
+  $('#home-send-note').classList.add('hidden');
+  let r;
+  try {
+    r = generateHomeWafq(raw);
+  } catch (e) {
+    resEl.classList.add('hidden');
+    errEl.textContent = e.message;
+    errEl.classList.remove('hidden');
+    return;
+  }
+  lastHome = r;
+  if (r.kind === 'name') {
+    jumEl.textContent = `«${r.input}» بالجمل = ${r.jummalValue}`;
+    jumEl.classList.remove('hidden');
+  }
+  $('#home-result-title').textContent = r.title;
+  drawWafq($('#home-canvas'), r.grid, r.total, r.title);
+  resEl.classList.remove('hidden');
+  resEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ---------------------------------------------------------------- flows
+function renderFlows() {
   const wrap = $('#flow-cards');
   wrap.innerHTML = '';
   for (const f of SPEC.flows) {
@@ -59,22 +128,21 @@ function renderHome() {
     b.onclick = () => openFlow(f.id);
     wrap.appendChild(b);
   }
-  renderNav('home');
 }
 
 function renderNav(active) {
   const nav = $('#bottom-nav');
   nav.innerHTML = '';
-  const home = document.createElement('button');
-  home.className = 'nav-btn' + (active === 'home' ? ' active' : '');
-  home.innerHTML = '<span class="nav-ico">🏠</span>الرئيسية';
-  home.onclick = () => { show('#screen-home'); renderNav('home'); };
-  nav.appendChild(home);
-  for (const f of SPEC.flows) {
+  const items = [
+    { id: 'home', ico: '🏠', label: 'الرئيسية', go: () => { show('#screen-home'); renderNav('home'); } },
+    { id: 'flows', ico: '🧭', label: 'المسارات', go: () => { show('#screen-flows'); renderNav('flows'); } },
+    { id: 'about', ico: 'ℹ️', label: 'عن التطبيق', go: () => { show('#screen-about'); renderNav('about'); } },
+  ];
+  for (const it of items) {
     const b = document.createElement('button');
-    b.className = 'nav-btn' + (active === f.id ? ' active' : '');
-    b.innerHTML = `<span class="nav-ico">${FLOW_ICONS[f.id] || '•'}</span>${f.title.replace('مسار ', '')}`;
-    b.onclick = () => openFlow(f.id);
+    b.className = 'nav-btn' + (active === it.id ? ' active' : '');
+    b.innerHTML = `<span class="nav-ico">${it.ico}</span>${it.label}`;
+    b.onclick = it.go;
     nav.appendChild(b);
   }
 }
@@ -98,7 +166,7 @@ function openFlow(flowId) {
     b.onclick = () => openStep(i);
     list.appendChild(b);
   });
-  renderNav(flowId);
+  renderNav('flows');
   show('#screen-flow');
 }
 
@@ -195,33 +263,52 @@ function fillExample(step, form) {
   }
 }
 
+// All required inputs already have a value (typed, carried, or defaulted)?
+function formIsComplete(step, form) {
+  for (const spec of step.inputs || []) {
+    const el = form.querySelector(`[data-input="${spec.name}"]`);
+    if (!el) continue;
+    if (spec.type === 'grid') {
+      if (!el.dataset.filledGrid && !el.value.trim()) return false;
+    } else if (!el.value.trim()) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function openStep(i) {
   currentStep = i;
   const step = currentFlow.steps[i];
+  lastStepRun = null;
   $('#step-title').textContent = `${i + 1}. ${step.title}`;
   $('#step-pages').textContent = `من الكتاب — ص ${step.pages || '—'}${step.choice ? ` · الطريقة ${step.choice} من قائمة الـ71` : ''}`;
   const body = $('#step-body');
   body.innerHTML = '';
 
-  const expl = document.createElement('div');
-  expl.className = 'card';
-  expl.innerHTML = `<h3>ما هذه الخطوة؟</h3><p>${step.explanation}</p>`;
-  body.appendChild(expl);
+  // 1) RESULT FIRST — at the top, before any explanation or input.
+  const result = document.createElement('div');
+  result.id = 'step-result';
+  body.appendChild(result);
 
-  const rule = document.createElement('div');
-  rule.className = 'card';
-  rule.innerHTML = `<h3>القاعدة</h3><p class="rule">${step.rule}</p>`
-    + `<p style="margin-top:8px"><b>تُنتج:</b> ${step.produces}</p>`;
-  body.appendChild(rule);
+  // Send-this-wafq row (shown once a runnable result exists).
+  const sendRow = document.createElement('div');
+  sendRow.id = 'step-send-row';
+  sendRow.className = 'btn-row hidden';
+  const sendBtn = document.createElement('button');
+  sendBtn.className = 'btn-primary';
+  sendBtn.textContent = '📩 أرسل لي هذا الوفق';
+  sendBtn.onclick = () => {
+    if (lastStepRun) sendWafq(lastStepRun.payload, $('#step-send-note'));
+  };
+  sendRow.appendChild(sendBtn);
+  const sendNote = document.createElement('div');
+  sendNote.id = 'step-send-note';
+  sendNote.className = 'send-note hidden';
+  sendRow.appendChild(sendNote);
+  body.appendChild(sendRow);
 
-  if (step.notes && step.notes.length) {
-    const nb = document.createElement('div');
-    nb.className = 'notes-box';
-    nb.innerHTML = '<h3>⚠️ ملاحظات صادقة</h3><ul>'
-      + step.notes.map((n) => `<li>${n}</li>`).join('') + '</ul>';
-    body.appendChild(nb);
-  }
-
+  // 2) INPUTS + run button.
   const form = document.createElement('form');
   form.id = 'step-form';
   form.onsubmit = (e) => { e.preventDefault(); runCurrentStep(); };
@@ -299,9 +386,17 @@ function openStep(i) {
   form.appendChild(btnRow);
   body.appendChild(form);
 
-  const result = document.createElement('div');
-  result.id = 'step-result';
-  body.appendChild(result);
+  // 3) EXPLANATION — collapsed under «شرح الطريقة».
+  const details = document.createElement('details');
+  details.className = 'expl-details';
+  details.innerHTML = '<summary>شرح الطريقة</summary>'
+    + `<div class="card"><h3>ما هذه الخطوة؟</h3><p>${step.explanation}</p></div>`
+    + `<div class="card"><h3>القاعدة</h3><p class="rule">${step.rule}</p>`
+    + `<p style="margin-top:8px"><b>تُنتج:</b> ${step.produces}</p></div>`
+    + (step.notes && step.notes.length
+      ? `<div class="notes-box"><h3>⚠️ ملاحظات صادقة</h3><ul>${step.notes.map((n) => `<li>${n}</li>`).join('')}</ul></div>`
+      : '');
+  body.appendChild(details);
 
   const navRow = document.createElement('div');
   navRow.className = 'btn-row';
@@ -321,6 +416,10 @@ function openStep(i) {
   }
   body.appendChild(navRow);
   show('#screen-step');
+
+  // Auto-run when the result needs no new input: fixed grids, display-only
+  // steps, or every input already filled (carried or defaulted).
+  if (isDisplayOnly || isFixed || formIsComplete(step, form)) runCurrentStep();
 }
 
 function examplePlaceholder(step, spec) {
@@ -336,10 +435,16 @@ function runCurrentStep() {
   const step = currentFlow.steps[currentStep];
   const form = $('#step-form');
   const resultEl = $('#step-result');
+  const sendRow = $('#step-send-row');
+  const sendNote = $('#step-send-note');
   resultEl.innerHTML = '';
+  sendRow.classList.add('hidden');
+  if (sendNote) { sendNote.classList.add('hidden'); sendNote.textContent = ''; }
+  lastStepRun = null;
   let res;
+  let inputs = {};
   try {
-    const inputs = inputValueToRunner(step, form);
+    inputs = inputValueToRunner(step, form);
     res = runStep(currentFlow.id, step, inputs, {});
   } catch (e) {
     resultEl.innerHTML = `<div class="error">تعذّر الحساب: ${e.message}</div>`;
@@ -377,6 +482,11 @@ function runCurrentStep() {
     n.className = 'carry-line';
     n.innerHTML = `<b>ملاحظة:</b> ${res.note}`;
     resultEl.appendChild(n);
+  }
+  // Send-this-wafq: parameters only, for this step's method + inputs.
+  if (step.key && (res.grids?.length || res.text)) {
+    lastStepRun = { payload: buildSendPayload(currentFlow.id, step.key, inputs) };
+    sendRow.classList.remove('hidden');
   }
   // Carry-forward.
   const carry = res.carry || {};
@@ -473,6 +583,15 @@ function drawWafq(canvas, grid, total, title) {
 
 // ---------------------------------------------------------------- boot
 async function boot() {
+  renderHome();
+  $('#flow-back').onclick = () => { show('#screen-flows'); renderNav('flows'); };
+  $('#step-back').onclick = () => openFlow(currentFlow.id);
+  if (tg && tg.BackButton) {
+    tg.BackButton.onClick(() => {
+      if ($('#screen-step').classList.contains('active')) openFlow(currentFlow.id);
+      else if ($('#screen-flow').classList.contains('active')) { show('#screen-flows'); renderNav('flows'); }
+    });
+  }
   try {
     const res = await fetch('./flows-spec.json');
     SPEC = await res.json();
@@ -480,14 +599,6 @@ async function boot() {
     $('#flow-cards').innerHTML = '<div class="error">تعذّر تحميل مواصفات المسارات (flows-spec.json).</div>';
     return;
   }
-  renderHome();
-  $('#flow-back').onclick = () => { show('#screen-home'); renderNav('home'); };
-  $('#step-back').onclick = () => openFlow(currentFlow.id);
-  if (tg && tg.BackButton) {
-    tg.BackButton.onClick(() => {
-      if ($('#screen-step').classList.contains('active')) openFlow(currentFlow.id);
-      else if ($('#screen-flow').classList.contains('active')) { show('#screen-home'); renderNav('home'); }
-    });
-  }
+  renderFlows();
 }
 boot();
