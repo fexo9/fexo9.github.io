@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06281f">
+<title>مائدة الحكماء — المسارات المترابطة</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span class="orb orb-gold"></span><span class="orb orb-emerald"></span></div>
+
+<header class="app-header">
+  <div class="loshu" aria-hidden="true">
+    <span>٤</span><span>٩</span><span>٢</span>
+    <span>٣</span><span>٥</span><span>٧</span>
+    <span>٨</span><span>١</span><span>٦</span>
+  </div>
+  <div class="logo-text">
+    <h1>مائدة الحكماء</h1>
+    <p>الأوفاق نظام واحد مترابط — من الكتاب الكامل (195 صفحة)</p>
+  </div>
+</header>
+
+<main id="app">
+  <!-- Home: the 4 flows -->
+  <section id="screen-home" class="screen active">
+    <div class="screen-head">
+      <h2>اختر المسار</h2>
+      <p class="screen-sub">كل مسار سلسلة واحدة: ناتج كل خطوة يدخل في الخطوة التي بعدها. الروابط المكتوب عليها «من الكتاب» موثقة بالصفحة؛ والروابط المكتوب عليها «من التطبيق» ترتيب عرض فقط — لا تُنسب للكتاب.</p>
+    </div>
+    <div id="flow-cards" class="flow-cards"></div>
+    <div class="honest-box">
+      <b>ملاحظات صادقة قبل أن تبدأ:</b>
+      <ul>
+        <li>مثلثات القاعدة الخفية سحرية في <b>7 خطوط فقط</b>، والقطر ↘ = 3×القطب — كما يقرّ الكتاب نفسه (ص 31). الاستثناء: الكسر 0 يجعل المثلث سحرياً كاملاً.</li>
+        <li>حيث صحّحنا رقماً مطبوعاً في الكتاب نكتب «كمصحَّح» مع القيمة المطبوعة والدليل — لا نبدّل بصمت.</li>
+        <li>قالب المخمس العام (P) مستنتج من شبكات الكتاب — الكتاب لم ينصّ عليه لفظاً.</li>
+        <li>التطبيق مستقل: الحساب والرسم والتنزيل هنا داخله، بلا إرسال إلى البوت.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Flow: step list -->
+  <section id="screen-flow" class="screen">
+    <div class="screen-head">
+      <button class="btn-ghost btn-small" id="flow-back">↩ المسارات</button>
+      <h2 id="flow-title"></h2>
+      <p class="screen-sub" id="flow-desc"></p>
+    </div>
+    <div id="step-list" class="step-list"></div>
+  </section>
+
+  <!-- Step: explanation + inputs + result -->
+  <section id="screen-step" class="screen">
+    <div class="screen-head">
+      <button class="btn-ghost btn-small" id="step-back">↩ خطوات المسار</button>
+      <h2 id="step-title"></h2>
+      <p class="screen-sub" id="step-pages"></p>
+    </div>
+    <div id="step-body"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottom-nav"></nav>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

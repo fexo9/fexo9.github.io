@@ -1,0 +1,493 @@
+// app.js — Mini App shell: 4 connected flows, step wizard, canvas rendering.
+// Standalone: all computation is local (flows.js + engine); nothing is sent
+// to the bot (no sendData — inline web_app buttons cannot deliver sendData
+// anyway; the bot's full 72-method menu stays as fallback).
+import { runStep } from './flows.js';
+import { parseIntArabic } from './engine/lib.js';
+
+const tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+try { if (tg) { tg.ready(); tg.expand(); } } catch (e) { /* outside Telegram */ }
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+
+let SPEC = null;
+let currentFlow = null;
+let currentStep = 0;
+// Per-flow carry: named values the previous step produced.
+const flowCarry = {};
+// Per-flow done steps.
+const flowDone = {};
+
+const FLOW_ICONS = { triangle: '🔺', mukhammas: '⭐', extractions: '✨', talismans: '🧿' };
+
+// Steps whose compute ignores inputs (fixed grids / fixed text): run directly.
+const FIXED_KEYS = new Set([
+  'rasid_marsud', 'mutlaq_marsud', 'fiery_wafq', 'airy_wafq', 'watery_wafq',
+  'fiery_body', 'humid_hot', 'dry_cold', 'doubled_water', 'hollow_mukhammas',
+  'hollow_pegs', 'two_poles', 'fiery_imprint', 'celestial_form',
+  'talisman_from_wafq', 'talisman_tabaie_2', 'letter_seal', 'talisman_al_mana',
+  'recitation_counts',
+]);
+
+function show(id) {
+  $$('.screen').forEach((s) => s.classList.remove('active'));
+  $(id).classList.add('active');
+  window.scrollTo(0, 0);
+  if (tg && tg.BackButton) {
+    if (id === '#screen-home') tg.BackButton.hide();
+    else tg.BackButton.show();
+  }
+}
+
+function linkBadge(link) {
+  if (link === 'book') return '<span class="link-badge link-book">🔗 من الكتاب</span>';
+  if (link === 'app') return '<span class="link-badge link-app">🧭 من التطبيق (ترتيب عرض)</span>';
+  return '<span class="link-badge link-entry">🚪 بداية المسار</span>';
+}
+
+// ---------------------------------------------------------------- home
+function renderHome() {
+  const wrap = $('#flow-cards');
+  wrap.innerHTML = '';
+  for (const f of SPEC.flows) {
+    const b = document.createElement('button');
+    b.className = 'flow-card';
+    b.innerHTML = `<h3><span class="n">${FLOW_ICONS[f.id] || '•'}</span> ${f.title}</h3>`
+      + `<p>${f.description}</p>`
+      + `<div class="steps">${f.steps.length} خطوة مترابطة</div>`;
+    b.onclick = () => openFlow(f.id);
+    wrap.appendChild(b);
+  }
+  renderNav('home');
+}
+
+function renderNav(active) {
+  const nav = $('#bottom-nav');
+  nav.innerHTML = '';
+  const home = document.createElement('button');
+  home.className = 'nav-btn' + (active === 'home' ? ' active' : '');
+  home.innerHTML = '<span class="nav-ico">🏠</span>الرئيسية';
+  home.onclick = () => { show('#screen-home'); renderNav('home'); };
+  nav.appendChild(home);
+  for (const f of SPEC.flows) {
+    const b = document.createElement('button');
+    b.className = 'nav-btn' + (active === f.id ? ' active' : '');
+    b.innerHTML = `<span class="nav-ico">${FLOW_ICONS[f.id] || '•'}</span>${f.title.replace('مسار ', '')}`;
+    b.onclick = () => openFlow(f.id);
+    nav.appendChild(b);
+  }
+}
+
+// ---------------------------------------------------------------- flow
+function openFlow(flowId) {
+  currentFlow = SPEC.flows.find((f) => f.id === flowId);
+  currentStep = 0;
+  $('#flow-title').textContent = currentFlow.title;
+  $('#flow-desc').textContent = currentFlow.description;
+  const list = $('#step-list');
+  list.innerHTML = '';
+  currentFlow.steps.forEach((s, i) => {
+    const done = (flowDone[flowId] || {})[i];
+    const b = document.createElement('button');
+    b.className = 'step-row' + (done ? ' done' : '');
+    b.innerHTML = `<span class="step-num">${done ? '✓' : i + 1}</span>`
+      + `<span><h4>${s.title}</h4>`
+      + `<div class="meta">ص ${s.pages || '—'}${s.choice ? ' · الطريقة ' + s.choice + ' من القائمة' : ''}</div>`
+      + `${linkBadge(s.link)}</span>`;
+    b.onclick = () => openStep(i);
+    list.appendChild(b);
+  });
+  renderNav(flowId);
+  show('#screen-flow');
+}
+
+// ---------------------------------------------------------------- step
+function inputValueToRunner(step, form) {
+  const inputs = {};
+  for (const spec of step.inputs || []) {
+    if (spec.type === 'number') {
+      const el = form.querySelector(`[data-input="${spec.name}"]`);
+      if (!el) continue;
+      const raw = el.value.trim();
+      if (!raw) continue;
+      if (spec.name === 'numbers') {
+        // Rasd: "26، 37، 37، 44" → [26, 37, 37, 44]
+        inputs.numbers = raw.split(/[،,\s]+/).map((x) => parseIntArabic(x)).filter((v) => v !== null);
+      } else if (step.key === 'oath_names') {
+        inputs[spec.name] = raw; // runner splits the list itself
+      } else {
+        const v = parseIntArabic(raw);
+        if (v !== null) inputs[spec.name] = v;
+      }
+    } else if (spec.type === 'text') {
+      const el = form.querySelector(`[data-input="${spec.name}"]`);
+      if (el && el.value.trim()) inputs[spec.name] = el.value.trim();
+    } else if (spec.type === 'grid') {
+      const el = form.querySelector(`[data-input="${spec.name}"]`);
+      if (el && el.dataset.filledGrid) inputs[spec.name] = JSON.parse(el.dataset.filledGrid);
+      else if (el && el.value.trim()) inputs[spec.name] = parseGridText(el.value);
+    }
+  }
+  // Extra UI controls.
+  const vSel = form.querySelector('[data-input="__variant"]');
+  if (vSel) inputs.variant = vSel.value;
+  if (step.key === 'ghazali_naqlah_1') {
+    const t = form.querySelector('[data-input="__turab"]');
+    const a = form.querySelector('[data-input="__arsh"]');
+    const n = form.querySelector('[data-input="__nar"]');
+    if (t && a && n) {
+      inputs.turab = parseIntArabic(t.value) ?? 21;
+      inputs.arsh = parseIntArabic(a.value) ?? 18;
+      inputs.nar = parseIntArabic(n.value) ?? 27;
+    }
+  }
+  return inputs;
+}
+
+function parseGridText(text) {
+  return text.trim().split('\n').map((row) =>
+    row.split(/[،,\s]+/).filter(Boolean).map((x) => {
+      const v = parseIntArabic(x);
+      return v === null ? null : v;
+    })).filter((row) => row.length);
+}
+
+function prefillFromCarry(step, form) {
+  const carry = flowCarry[currentFlow.id] || {};
+  for (const spec of step.inputs || []) {
+    const el = form.querySelector(`[data-input="${spec.name}"]`);
+    if (!el) continue;
+    if (spec.type === 'grid' && carry.grid) {
+      el.dataset.filledGrid = JSON.stringify(carry.grid);
+      el.placeholder = '✓ مملوء من الخطوة السابقة — الشبكة جاهزة';
+      el.disabled = true;
+    } else if (spec.type === 'number' && carry[spec.name] !== undefined) {
+      el.value = carry[spec.name];
+    } else if (spec.name === 'number' && carry.number !== undefined) {
+      el.value = carry.number;
+    } else if (spec.name === 'ruh' && carry.ruh !== undefined) {
+      el.value = carry.ruh;
+    } else if (spec.name === 'name' && carry.name !== undefined) {
+      el.value = carry.name;
+    } else if (spec.name === 'letters' && carry.letters !== undefined) {
+      el.value = carry.letters;
+    }
+  }
+}
+
+function fillExample(step, form) {
+  const w = step.workedExample;
+  if (!w) return;
+  const input = w.input;
+  if (input === undefined || input === null) return;
+  if (typeof input === 'object' && !Array.isArray(input)) {
+    for (const [k, v] of Object.entries(input)) {
+      const el = form.querySelector(`[data-input="${k}"]`);
+      if (el) el.value = Array.isArray(v) ? v.join('، ') : v;
+    }
+  } else if (Array.isArray(input)) {
+    const first = form.querySelector('[data-input]');
+    if (first) first.value = input.join('، ');
+  } else {
+    const first = form.querySelector('[data-input]');
+    if (first) first.value = input;
+  }
+}
+
+function openStep(i) {
+  currentStep = i;
+  const step = currentFlow.steps[i];
+  $('#step-title').textContent = `${i + 1}. ${step.title}`;
+  $('#step-pages').textContent = `من الكتاب — ص ${step.pages || '—'}${step.choice ? ` · الطريقة ${step.choice} من قائمة الـ71` : ''}`;
+  const body = $('#step-body');
+  body.innerHTML = '';
+
+  const expl = document.createElement('div');
+  expl.className = 'card';
+  expl.innerHTML = `<h3>ما هذه الخطوة؟</h3><p>${step.explanation}</p>`;
+  body.appendChild(expl);
+
+  const rule = document.createElement('div');
+  rule.className = 'card';
+  rule.innerHTML = `<h3>القاعدة</h3><p class="rule">${step.rule}</p>`
+    + `<p style="margin-top:8px"><b>تُنتج:</b> ${step.produces}</p>`;
+  body.appendChild(rule);
+
+  if (step.notes && step.notes.length) {
+    const nb = document.createElement('div');
+    nb.className = 'notes-box';
+    nb.innerHTML = '<h3>⚠️ ملاحظات صادقة</h3><ul>'
+      + step.notes.map((n) => `<li>${n}</li>`).join('') + '</ul>';
+    body.appendChild(nb);
+  }
+
+  const form = document.createElement('form');
+  form.id = 'step-form';
+  form.onsubmit = (e) => { e.preventDefault(); runCurrentStep(); };
+  const isDisplayOnly = !step.key;
+  const isFixed = FIXED_KEYS.has(step.key);
+
+  if (!isDisplayOnly && !isFixed) {
+    for (const spec of step.inputs || []) {
+      const div = document.createElement('div');
+      div.className = 'field';
+      if (spec.type === 'grid') {
+        div.innerHTML = `<label>${spec.label}</label>`
+          + `<textarea data-input="${spec.name}" placeholder="يُملأ تلقائياً من الخطوة السابقة — أو الصق الأرقام (صف في كل سطر)"></textarea>`
+          + `<div class="hint">إن لم تأتِ من خطوة سابقة، الصق الشبكة: كل صف في سطر، والأرقام مفصولة بمسافات.</div>`;
+      } else if (spec.name === 'variant') {
+        div.innerHTML = `<label>${spec.label}</label>`
+          + `<select data-input="__variant"><option value="مشرقي">مشرقي</option><option value="مغربي">مغربي</option></select>`;
+      } else if (spec.type === 'number') {
+        div.innerHTML = `<label>${spec.label}</label>`
+          + `<input data-input="${spec.name}" inputmode="numeric" autocomplete="off" placeholder="مثال: ${examplePlaceholder(step, spec)}">`;
+      } else {
+        div.innerHTML = `<label>${spec.label}</label>`
+          + `<input data-input="${spec.name}" autocomplete="off" placeholder="مثال: ${examplePlaceholder(step, spec)}">`;
+      }
+      form.appendChild(div);
+    }
+    // Hidden-rule variant selector (spec lists only the number).
+    if (step.key === 'hidden_rule') {
+      const div = document.createElement('div');
+      div.className = 'field';
+      div.innerHTML = `<label>الطريقة</label><select data-input="__variant">`
+        + `<option value="خفية">الخفية (الطريقة 51)</option><option value="مغربية">المغربية</option></select>`;
+      form.appendChild(div);
+    }
+    // Ghazali: three fields for the extracted top row.
+    if (step.key === 'ghazali_naqlah_1') {
+      const div = document.createElement('div');
+      div.className = 'field-row';
+      div.innerHTML = ['__turab|تراب', '__arsh|عرش', '__nar|نار'].map(([n, l]) =>
+        `<div class="field"><label>${l}</label><input data-input="${n}" inputmode="numeric" value="${n === '__turab' ? 21 : n === '__arsh' ? 18 : 27}"></div>`).join('');
+      form.appendChild(div);
+      const hint = document.createElement('div');
+      hint.className = 'field';
+      hint.innerHTML = '<div class="hint">الصف الأول المستخرج من مثلث الغزالي الأصل (نار 27، عرش 18، تراب 21 — كما طبعه الكتاب ص 107). بدّل الأرقام وستكمل قاعدة R1 المثلث.</div>';
+      form.appendChild(hint);
+    }
+    prefillFromCarry(step, form);
+  } else if (isFixed) {
+    const d = document.createElement('div');
+    d.className = 'field';
+    d.innerHTML = '<div class="hint">الشبكة ثابتة من الكتاب — اضغط «اعرض» وستظهر كما طبعها الكتاب (مع التصحيح حيث وُجد).</div>';
+    form.appendChild(d);
+  } else {
+    const d = document.createElement('div');
+    d.className = 'field';
+    d.innerHTML = '<div class="hint">لا حساب في هذه الخطوة في الكتاب — الشرح والمثال أعلاه هما كل ما فيها. اضغط «اعرض المثال».</div>';
+    form.appendChild(d);
+  }
+
+  const btnRow = document.createElement('div');
+  btnRow.className = 'btn-row';
+  const runBtn = document.createElement('button');
+  runBtn.type = 'submit';
+  runBtn.className = 'btn-primary';
+  runBtn.textContent = isDisplayOnly ? 'اعرض المثال' : 'احسب واعرض';
+  btnRow.appendChild(runBtn);
+  if (step.workedExample && !isDisplayOnly) {
+    const exBtn = document.createElement('button');
+    exBtn.type = 'button';
+    exBtn.className = 'btn-ghost';
+    exBtn.textContent = 'جرّب مثال الكتاب';
+    exBtn.onclick = () => { fillExample(step, form); runCurrentStep(); };
+    btnRow.appendChild(exBtn);
+  }
+  form.appendChild(btnRow);
+  body.appendChild(form);
+
+  const result = document.createElement('div');
+  result.id = 'step-result';
+  body.appendChild(result);
+
+  const navRow = document.createElement('div');
+  navRow.className = 'btn-row';
+  if (i > 0) {
+    const prev = document.createElement('button');
+    prev.className = 'btn-ghost';
+    prev.textContent = '↩ الخطوة السابقة';
+    prev.onclick = () => openStep(i - 1);
+    navRow.appendChild(prev);
+  }
+  if (i < currentFlow.steps.length - 1) {
+    const next = document.createElement('button');
+    next.className = 'btn-ghost';
+    next.textContent = 'الخطوة التالية ⬅';
+    next.onclick = () => openStep(i + 1);
+    navRow.appendChild(next);
+  }
+  body.appendChild(navRow);
+  show('#screen-step');
+}
+
+function examplePlaceholder(step, spec) {
+  const w = step.workedExample;
+  if (!w) return '';
+  const input = w.input;
+  if (typeof input === 'object' && !Array.isArray(input)) return input[spec.name] ?? '';
+  if (Array.isArray(input)) return input.join('، ');
+  return typeof input === 'string' ? input : String(input ?? '');
+}
+
+function runCurrentStep() {
+  const step = currentFlow.steps[currentStep];
+  const form = $('#step-form');
+  const resultEl = $('#step-result');
+  resultEl.innerHTML = '';
+  let res;
+  try {
+    const inputs = inputValueToRunner(step, form);
+    res = runStep(currentFlow.id, step, inputs, {});
+  } catch (e) {
+    resultEl.innerHTML = `<div class="error">تعذّر الحساب: ${e.message}</div>`;
+    return;
+  }
+  if (res.displayOnly) {
+    resultEl.innerHTML = `<div class="result-text">${res.displayText || 'لا حساب في هذه الخطوة.'}</div>`;
+  }
+  for (const g of res.grids || []) {
+    const wrap = document.createElement('div');
+    wrap.className = 'wafq-wrap';
+    const title = document.createElement('div');
+    title.className = 'wafq-title';
+    title.textContent = g.title || step.title;
+    wrap.appendChild(title);
+    const canvas = document.createElement('canvas');
+    drawWafq(canvas, g.grid, g.total, g.title || step.title);
+    wrap.appendChild(canvas);
+    const dl = document.createElement('button');
+    dl.className = 'btn-ghost btn-small';
+    dl.textContent = '⬇ تنزيل الصورة';
+    dl.onclick = () => downloadCanvas(canvas, (g.title || step.title).replace(/[^\w\u0600-\u06FF0-9]+/g, '_'));
+    wrap.appendChild(document.createElement('br'));
+    wrap.appendChild(dl);
+    resultEl.appendChild(wrap);
+  }
+  if (res.text) {
+    const t = document.createElement('div');
+    t.className = 'result-text';
+    t.textContent = res.text;
+    resultEl.appendChild(t);
+  }
+  if (res.note) {
+    const n = document.createElement('div');
+    n.className = 'carry-line';
+    n.innerHTML = `<b>ملاحظة:</b> ${res.note}`;
+    resultEl.appendChild(n);
+  }
+  // Carry-forward.
+  const carry = res.carry || {};
+  const next = currentFlow.steps[currentStep + 1];
+  if (next && Object.keys(carry).length) {
+    flowCarry[currentFlow.id] = { ...(flowCarry[currentFlow.id] || {}), ...carry };
+    const c = document.createElement('div');
+    c.className = 'carry-line';
+    const what = carry.number !== undefined ? `العدد <b>${carry.number}</b>`
+      : carry.total !== undefined ? `المجموع <b>${carry.total}</b>`
+      : carry.grid ? 'الشبكة المولَّدة' : 'الناتج';
+    c.innerHTML = `⬅ هذا ${what} يدخل في الخطوة التالية: <b>${next.title}</b> — ${next.link === 'book' ? '🔗 رابط من الكتاب' : '🧭 رابط من التطبيق'}.`;
+    resultEl.appendChild(c);
+    const go = document.createElement('button');
+    go.className = 'btn-primary';
+    go.textContent = 'خذ الناتج إلى الخطوة التالية ⬅';
+    go.onclick = () => openStep(currentStep + 1);
+    resultEl.appendChild(go);
+  }
+  flowDone[currentFlow.id] = { ...(flowDone[currentFlow.id] || {}), [currentStep]: true };
+}
+
+function downloadCanvas(canvas, name) {
+  const a = document.createElement('a');
+  a.download = `wafq-${name}.png`;
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+// ---------------------------------------------------------------- canvas
+// Gold-on-ivory wafq, same palette as the bot's render.py:
+// IVORY #F7F0DC, GREEN #0B3D2E, GOLD #B08D2C, GOLD_LIGHT #C9A227.
+function drawWafq(canvas, grid, total, title) {
+  const n = grid.length;
+  const flat = grid.flat().filter((v) => v !== null);
+  const maxDigits = Math.max(...flat.map((v) => String(v).length), 1);
+  const cell = n === 5 ? (maxDigits >= 5 ? 86 : 98) : 118;
+  const pad = 26, titleH = 58, gap = 16, totalH = total === null || total === undefined ? 0 : 54, footH = 40;
+  const W = pad * 2 + n * cell;
+  const H = pad + titleH + gap + n * cell + gap + totalH + footH + pad;
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#f7f0dc';
+  ctx.fillRect(0, 0, W, H);
+  // Double gold frame.
+  ctx.strokeStyle = '#b08d2c'; ctx.lineWidth = 4;
+  ctx.strokeRect(22, 22, W - 44, H - 44);
+  ctx.strokeStyle = '#c9a227'; ctx.lineWidth = 1;
+  ctx.strokeRect(34, 34, W - 68, H - 68);
+  // Title.
+  ctx.fillStyle = '#0b3d2e';
+  ctx.font = '900 30px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(title, W / 2, pad + titleH / 2, W - 80);
+  // Divider ornament.
+  const midY = pad + titleH + gap / 2;
+  ctx.strokeStyle = '#b08d2c'; ctx.lineWidth = 2;
+  const arm = 70;
+  ctx.beginPath(); ctx.moveTo(W / 2 - arm - 26, midY); ctx.lineTo(W / 2 - 26, midY); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W / 2 + 26, midY); ctx.lineTo(W / 2 + arm + 26, midY); ctx.stroke();
+  ctx.fillStyle = '#b08d2c';
+  ctx.beginPath();
+  ctx.moveTo(W / 2, midY - 8); ctx.lineTo(W / 2 + 8, midY); ctx.lineTo(W / 2, midY + 8); ctx.lineTo(W / 2 - 8, midY);
+  ctx.closePath(); ctx.fill();
+  // Grid.
+  const gx = pad, gy = pad + titleH + gap;
+  const fontPx = Math.min(n === 5 ? 34 : 46, Math.floor((cell - 14) / Math.max(1, maxDigits * 0.62)));
+  ctx.font = `700 ${fontPx}px 'DejaVu Sans', system-ui, sans-serif`;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const x = gx + j * cell, y = gy + i * cell;
+      ctx.strokeStyle = '#b08d2c'; ctx.lineWidth = 2;
+      ctx.strokeRect(x, y, cell, cell);
+      const v = grid[i][j];
+      if (v === null || v === undefined) continue;
+      ctx.fillStyle = '#0b3d2e';
+      ctx.fillText(String(v), x + cell / 2, y + cell / 2 + 2, cell - 10);
+    }
+  }
+  // Total + footer.
+  let y = gy + n * cell + gap;
+  if (total !== null && total !== undefined) {
+    ctx.fillStyle = '#b08d2c';
+    ctx.font = '900 30px system-ui, sans-serif';
+    ctx.fillText(`المجموع: ${total}`, W / 2, y + totalH / 2);
+    y += totalH;
+  }
+  ctx.fillStyle = '#b08d2c';
+  ctx.font = '400 22px system-ui, sans-serif';
+  ctx.fillText('مائدة الحكماء', W / 2, y + footH / 2);
+}
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  try {
+    const res = await fetch('./flows-spec.json');
+    SPEC = await res.json();
+  } catch (e) {
+    $('#flow-cards').innerHTML = '<div class="error">تعذّر تحميل مواصفات المسارات (flows-spec.json).</div>';
+    return;
+  }
+  renderHome();
+  $('#flow-back').onclick = () => { show('#screen-home'); renderNav('home'); };
+  $('#step-back').onclick = () => openFlow(currentFlow.id);
+  if (tg && tg.BackButton) {
+    tg.BackButton.onClick(() => {
+      if ($('#screen-step').classList.contains('active')) openFlow(currentFlow.id);
+      else if ($('#screen-flow').classList.contains('active')) { show('#screen-home'); renderNav('home'); }
+    });
+  }
+}
+boot();
