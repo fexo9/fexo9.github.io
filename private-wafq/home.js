@@ -26,6 +26,7 @@ import { generateHiddenTriangle } from './engine/hidden.js';
 import { mukhammasP } from './engine/mukhammas.js';
 import { celestialApply, rem360, FINAL_TABLE, QUARTERS } from './engine/celestial.js';
 import { talismanLettersFromGrid } from './engine/talismans.js';
+import { buildMadkhalTriangle, madkhalTriangleSet, NATURES, WATER_129_NOTE } from './engine/madkhal.js';
 import { parseIntArabic } from './engine/lib.js';
 
 export const HOME_TYPES = [
@@ -44,6 +45,10 @@ export const HOME_TYPES = [
   {
     id: 'talisman', label: 'طلسم', flow: 'talisman', method: 'talisman_from_number',
     hint: 'من مثلث اسمك أو رقمك: جفر كل خلية حرفاً تحتها (الطريقة 101).',
+  },
+  {
+    id: 'madkhal', label: 'المدخل المستقيم', flow: 'madkhal', method: 'madkhal_triangle',
+    hint: 'الرقم مباشرة، أو الاسم يُحسب بالجمل فيصير العدد — مثلثات الطبائع الأربعة، حياة وسجن.',
   },
 ];
 export const DEFAULT_HOME_TYPE = 'triangle';
@@ -69,14 +74,73 @@ export function parseHomeInput(raw) {
   return { kind: 'name', input: text, number: r.total, jummalValue: r.total };
 }
 
+// One Madkhal triangle as a displayable grid entry. `total` is the
+// grid's own magic side (in prison triangles with a fraction this
+// differs from 3 × pole — e.g. 78 تراب prison: side 78, magic 72).
+function madkhalGridEntry(t, identical) {
+  const kindAr = t.kind === 'life' ? 'حياة' : 'سجن';
+  return {
+    grid: t.grid,
+    title: `مثلث ${t.nature} (${kindAr}) — العدد ${t.number}`,
+    total: t.magicSide,
+    key: t.key,
+    step: t.step,
+    fraction: t.fraction,
+    pole: t.pole,
+    house: t.house,
+    nature: t.nature,
+    kind: t.kind,
+    identical: !!identical,
+  };
+}
+
 // Generate the home wafq from the raw input and the selected type.
 // Result shape (uniform): { kind, input, number, jummalValue,
-//   render: 'grid' | 'celestial', grid?, total?, title, line?, rows?,
-//   remainder?, quarter?, cycles?, note?, payload }.
+//   render: 'grid' | 'celestial' | 'grids', grid?, total?, title, line?,
+//   rows?, remainder?, quarter?, cycles?, note?, payload,
+//   grids?, prisonGrids? }.
+// 'grids' is the multi-grid shape (madkhal): `grids` = the 4 LIFE
+// triangles, `prisonGrids` = the 4 prison triangles; each entry is
+// { grid, title, total, key, step, fraction, pole, house, nature, kind,
+//   identical } — `total` is the grid's own magic side, and `identical`
+// is true when a prison grid equals its life grid (fraction 0).
 export function generateHomeWafq(raw, typeId = DEFAULT_HOME_TYPE) {
   const type = homeType(typeId);
   const parsed = parseHomeInput(raw);
   const n = parsed.number;
+
+  if (type.id === 'madkhal') {
+    let set;
+    try {
+      set = madkhalTriangleSet(n);
+    } catch (e) {
+      // key > pole (or any other unbuildable number): plain words, no crash.
+      throw new Error('لا يمكن بناء المثلث لهذا العدد');
+    }
+    // 4 life + 4 prison, one per nature, built independently (not from
+    // the deduped set — the toggle must always show 4 per side, even
+    // when life == prison for a nature with fraction 0).
+    const byKey = new Map(set.map((t) => [`${t.nature}:${t.kind}`, t]));
+    const life = [];
+    const prison = [];
+    for (const nature of NATURES) {
+      const l = byKey.get(`${nature}:life`) || buildMadkhalTriangle(n, nature, 'life');
+      const p = byKey.get(`${nature}:prison`) || buildMadkhalTriangle(n, nature, 'prison');
+      life.push(madkhalGridEntry(l, false));
+      prison.push(madkhalGridEntry(p, JSON.stringify(p.grid) === JSON.stringify(l.grid)));
+    }
+    const note = 'القاعدة: العدد إن قبل القسمة على 3 فثلثه في القطب، وإلا فالعدد نفسه؛ والمفتاح = الحاصل × مقام الطبع + الجبر؛ وكل مفتاح في بيته.'
+      + (n === 129 ? ' ' + WATER_129_NOTE : '');
+    return {
+      ...parsed,
+      render: 'grids',
+      grids: life,
+      prisonGrids: prison,
+      title: `مثلثات المدخل المستقيم — العدد ${n}`,
+      note,
+      payload: buildSendPayload('madkhal', 'madkhal_triangle', { number: n }),
+    };
+  }
 
   if (type.id === 'triangle') {
     const grid = generateHiddenTriangle(n, 'hidden');

@@ -32,6 +32,7 @@
         <button type="button" class="chip" data-type="mukhammas">مخمس 5×5</button>
         <button type="button" class="chip" data-type="celestial">الهيئة الفلكية</button>
         <button type="button" class="chip" data-type="talisman">طلسم</button>
+        <button type="button" class="chip" data-type="madkhal">المدخل المستقيم</button>
       </div>
       <label for="home-input">الاسم أو الرقم</label>
       <input id="home-input" autocomplete="off" placeholder="مثال: لطيف  أو  129" inputmode="text">
@@ -46,6 +47,11 @@
         <div class="wafq-title" id="home-result-title"></div>
         <canvas id="home-canvas"></canvas>
         <div id="home-celestial" class="celestial-wrap hidden"></div>
+        <div id="home-kind-toggle" class="type-chips hidden" role="tablist" aria-label="حياة أم سجن">
+          <button type="button" class="chip active" data-kind="life">حياة</button>
+          <button type="button" class="chip" data-kind="prison">سجن</button>
+        </div>
+        <div id="home-grids" class="hidden"></div>
       </div>
       <div class="btn-row">
         <button class="btn-primary" id="home-send">📩 أرسل لي الوفق</button>

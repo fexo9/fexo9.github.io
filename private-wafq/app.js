@@ -73,6 +73,36 @@ function sendWafq(payload, noteEl) {
 }
 
 let selectedHomeType = DEFAULT_HOME_TYPE;
+// Which side of a multi-grid (madkhal) result is showing: 'life' | 'prison'.
+let homeGridKind = 'life';
+
+// Render a multi-grid result (madkhal): one canvas per grid with its
+// pole/key/step/fraction underneath. The life/prison toggle swaps the
+// whole set; life is shown first, immediately.
+function renderHomeGrids(r) {
+  const wrap = $('#home-grids');
+  wrap.innerHTML = '';
+  const list = homeGridKind === 'life' ? r.grids : r.prisonGrids;
+  for (const g of list) {
+    const div = document.createElement('div');
+    div.className = 'wafq-wrap';
+    const title = document.createElement('div');
+    title.className = 'wafq-title';
+    title.textContent = g.title;
+    div.appendChild(title);
+    const canvas = document.createElement('canvas');
+    drawWafq(canvas, g.grid, g.total, g.title);
+    div.appendChild(canvas);
+    const meta = document.createElement('div');
+    meta.className = 'grid-meta';
+    meta.textContent = `القطب ${g.pole} • المفتاح ${g.key} (بيت ${g.house}) • السير ${g.step} • الكسر ${g.fraction}`
+      + (g.identical ? ' — الحياة والسجن واحد (الكسر صفر)' : '');
+    div.appendChild(meta);
+    wrap.appendChild(div);
+  }
+  $$('#home-kind-toggle .chip').forEach((c) =>
+    c.classList.toggle('active', c.dataset.kind === homeGridKind));
+}
 
 // ---------------------------------------------------------------- home
 function renderHome() {
@@ -88,6 +118,12 @@ function renderHome() {
     };
   });
   $('#home-generate').onclick = runHomeGenerate;
+  $$('#home-kind-toggle .chip').forEach((chip) => {
+    chip.onclick = () => {
+      homeGridKind = chip.dataset.kind;
+      if (lastHome && lastHome.render === 'grids') renderHomeGrids(lastHome);
+    };
+  });
   $('#home-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); runHomeGenerate(); }
   });
@@ -133,6 +169,7 @@ function runHomeGenerate() {
     return;
   }
   lastHome = r;
+  homeGridKind = 'life'; // every new result starts on the life side
   if (r.render === 'celestial') {
     jumEl.textContent = r.line;
     jumEl.classList.remove('hidden');
@@ -143,14 +180,27 @@ function runHomeGenerate() {
   $('#home-result-title').textContent = r.title;
   const canvas = $('#home-canvas');
   const celEl = $('#home-celestial');
+  const gridsEl = $('#home-grids');
+  const toggleEl = $('#home-kind-toggle');
   const noteEl = $('#home-note');
   if (r.render === 'celestial') {
     canvas.classList.add('hidden');
+    gridsEl.classList.add('hidden');
+    toggleEl.classList.add('hidden');
     $('#home-download').classList.add('hidden'); // no canvas to download
     celEl.innerHTML = celestialHtml(r);
     celEl.classList.remove('hidden');
+  } else if (r.render === 'grids') {
+    canvas.classList.add('hidden');
+    celEl.classList.add('hidden');
+    $('#home-download').classList.add('hidden'); // four canvases, no single file
+    toggleEl.classList.remove('hidden');
+    gridsEl.classList.remove('hidden');
+    renderHomeGrids(r);
   } else {
     celEl.classList.add('hidden');
+    gridsEl.classList.add('hidden');
+    toggleEl.classList.add('hidden');
     canvas.classList.remove('hidden');
     $('#home-download').classList.remove('hidden');
     drawWafq(canvas, r.grid, r.total, r.title);

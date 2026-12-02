@@ -102,3 +102,8 @@ main{padding:6px 16px 0;max-width:560px;margin:0 auto}
 .celestial-table th,.celestial-table td{border:1px solid var(--border);padding:8px;text-align:center}
 .celestial-table th{color:var(--gold-soft)}
 .celestial-sum{text-align:center;font-size:15px;font-weight:800;color:var(--gold-soft);margin:10px 0;line-height:1.9}
+
+/* Madkhal multi-grid result: pole/key/step/fraction under each grid. */
+.grid-meta{font-size:12.5px;color:var(--muted);margin-top:6px;line-height:1.8}
+#home-grids .wafq-wrap{margin-bottom:18px}
+#home-kind-toggle{margin-top:10px}
