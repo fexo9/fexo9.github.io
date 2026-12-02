@@ -333,7 +333,7 @@ function submitWafq(e) {
   errEl.classList.add('hidden');
   if (!canSendData()) {
     showNoTelegramNotice();
-    showToast('افتح التطبيق من تيليجرام (زر /wafq) حتى يصلك الوفق');
+    showToast('افتح التطبيق من زر لوحة المفاتيح في الخاص مع @awfaqbot حتى يصلك الوفق');
     return;
   }
   var sent = sendToBot(result.payload);
@@ -342,7 +342,7 @@ function submitWafq(e) {
     $('wafq-success').classList.remove('hidden');
   } else {
     showNoTelegramNotice();
-    showToast('تعذّر الإرسال — افتح التطبيق من زر /wafq داخل تيليجرام');
+    showToast('تعذّر الإرسال — افتح التطبيق من الخاص مع @awfaqbot');
   }
 }
 
