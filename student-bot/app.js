@@ -16,12 +16,17 @@
 
   var HINTS = {
     "solve": 'اكتب المسألة أو السؤال…',
-    "translate": 'اكتب النص الإنجليزي أو الصق…',
-    "exam": 'الصق الدرس هنا…',
-    "summary": 'الصق نص الدرس أو الملخص المطلوب…'
+    "translate": 'اكتب كلمة أو نصاً إنجليزياً…',
+    "exam": 'للدرس القصير فقط: الصق نصه هنا — وللدرس الطويل أرسل صوره في المحادثة 📸',
+    "summary": 'للنص القصير فقط: الصقه هنا — وللدرس الطويل أرسل صوره أو ملف PDF في المحادثة 📸'
   };
 
   var selectedAction = 'solve';
+
+  // L16: الباقات المعروفة — زر شراء بمعرّف غير معروف (نسخة
+  // مخزنة قديمة) لا يُرسَل بصمت، بل رسالة صادقة في التطبيق.
+  var KNOWN_PACKAGES = ['grade9', 'grade10', 'grade11', 'bac_sci',
+                        'bac_lit', 'semester', 'exam'];
 
   // Balance from URL params: free and purchased.
   var params = new URLSearchParams(window.location.search);
@@ -86,7 +91,11 @@
         setStatus('افتح التطبيق من داخل البوت');
         return;
       }
-      var pkg = btn.getAttribute('data-package'); // "25k" or "50k"
+      var pkg = btn.getAttribute('data-package'); // "grade9" / "grade10" / "grade11" / "bac_sci" / "bac_lit" / "semester" / "exam"
+      if (KNOWN_PACKAGES.indexOf(pkg) === -1) {
+        setStatus('هالباقة مو موجودة — حدّث التطبيق أو اختر الباقة من البوت');
+        return;
+      }
       if (sendPayload('buy', pkg)) {
         setStatus('تم إرسال طلب الباقة — أكمل الدفع في المحادثة');
       }
