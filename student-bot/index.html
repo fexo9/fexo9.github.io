@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>بوت الطلاب</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="container">
+  <h1>بوت الطلاب</h1>
+  <p class="subtitle">حل الواجبات والترجمة وأسئلة الامتحان والملخصات</p>
+
+  <p class="balance-line">الرصيد: <span id="balance">—</span></p>
+
+  <div class="chips" role="group" aria-label="الخدمات">
+    <button type="button" class="chip active" data-action="solve">حل مسألة</button>
+    <button type="button" class="chip" data-action="translate">ترجمة</button>
+    <button type="button" class="chip" data-action="exam">أسئلة امتحان</button>
+    <button type="button" class="chip" data-action="summary">ملخص PDF</button>
+  </div>
+
+  <label class="input-label" for="user-input">اكتب طلبك هنا</label>
+  <textarea id="user-input" rows="5" placeholder="اكتب المسألة أو السؤال…"></textarea>
+  <p class="hint" id="hint">اكتب المسألة أو السؤال…</p>
+
+  <p class="photo-note">📷 حل الصور يتم في المحادثة: أرسل الصورة مباشرة إلى البوت وسيحلها لك هناك.</p>
+
+  <button type="button" class="send-btn" id="send-btn">إرسال</button>
+  <p class="status" id="status"></p>
+
+  <section class="packages">
+    <h2>الباقات</h2>
+
+    <article class="package-card">
+      <h3>25,000 ل.س = 100 سؤال</h3>
+      <p>100 سؤال بأي خدمة من خدمات البوت.</p>
+      <button type="button" class="order-btn" data-package="25k">اطلب هذه الباقة</button>
+    </article>
+
+    <article class="package-card">
+      <h3>50,000 ل.س = 300 سؤال + تحويل PDF إلى Word</h3>
+      <p>300 سؤال بأي خدمة، مع تحويل ملفات PDF إلى Word.</p>
+      <button type="button" class="order-btn" data-package="50k">اطلب هذه الباقة</button>
+    </article>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
