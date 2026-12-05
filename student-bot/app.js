@@ -28,13 +28,40 @@
   var KNOWN_PACKAGES = ['grade9', 'grade10', 'grade11', 'bac_sci',
                         'bac_lit', 'semester', 'exam'];
 
+  // Build batch 5 Dec 2026 (§3): الشراء متوقف مؤقتاً والباقات
+  // مخفية من الواجهة — الكود كله يبقى (تعريفات الباقات ومسار
+  // الشراء) لإعادة التفعيل في أي وقت: ضع PAYMENTS_PAUSED = false
+  // وأزل خاصية hidden من <section class="packages"> في index.html.
+  var PAYMENTS_PAUSED = true;
+  var PURCHASE_PAUSED_MSG = 'الشراء متوقف مؤقتاً — الحل الآن بالإحالة: ادعُ صديقاً ليحل أول مسألة واحصل على +5 حلول';
+
+  // إخفاء قسم الباقات وأزرار الشراء من الواجهة (دفاع إضافي مع
+  // خاصية hidden في index.html — حتى نسخة مخزنة قديمة لا تصل
+  // إلى مسار الشراء).
+  var packagesSection = document.querySelector('.packages');
+  if (packagesSection) {
+    packagesSection.style.display = 'none';
+  }
+  orderBtns.forEach(function (btn) {
+    btn.disabled = true;
+    btn.style.display = 'none';
+  });
+
   // Balance from URL params: free and purchased.
+  // النموذج الجديد (5 كانون الأول 2026): المجاني = 0 دائماً،
+  // والرصيد كله في purchased (وحدات البداية 3 + مكافآت الإحالة).
+  // لا نعرض «0 مجاني» كأنه خطأ — نعرض الرصيد الإجمالي فقط.
   var params = new URLSearchParams(window.location.search);
   var free = params.get('free');
   var purchased = params.get('purchased');
   if (free !== null || purchased !== null) {
-    balanceEl.textContent = 'المجاني اليوم: ' + (free !== null ? free : '—') +
-      ' • الرصيد المشترى: ' + (purchased !== null ? purchased : '—');
+    var freeNum = free !== null ? parseInt(free, 10) : 0;
+    if (freeNum > 0) {
+      balanceEl.textContent = 'المجاني اليوم: ' + free +
+        ' • الرصيد المشترى: ' + (purchased !== null ? purchased : '—');
+    } else {
+      balanceEl.textContent = (purchased !== null ? purchased : '—') + ' وحدة';
+    }
   } else {
     balanceEl.textContent = '—';
   }
@@ -76,7 +103,9 @@
       return;
     }
     // 'buy' is never sent from here; it comes only from package buttons.
+    // والشراء متوقف مؤقتاً على أي حال — رسالة صادقة بدل الصمت.
     if (selectedAction === 'buy') {
+      setStatus(PURCHASE_PAUSED_MSG);
       return;
     }
     if (sendPayload(selectedAction, text)) {
@@ -85,8 +114,15 @@
   });
 
   // Package order buttons: action 'buy', text is the package id.
+  // الشراء متوقف مؤقتاً (5 كانون الأول 2026): الأزرار مخفية
+  // ومعطلة من الواجهة، وأي نقرة تصل هنا — نسخة مخزنة قديمة مثلاً —
+  // تُجاب برسالة صادقة ولا تُرسَل أي بيانات شراء أبداً.
   orderBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
+      if (PAYMENTS_PAUSED) {
+        setStatus(PURCHASE_PAUSED_MSG);
+        return;
+      }
       if (!tg) {
         setStatus('افتح التطبيق من داخل البوت');
         return;
